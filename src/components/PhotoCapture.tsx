@@ -13,7 +13,8 @@ import { SupabaseService } from '@/lib/SupabaseService'
 
 interface PhotoCaptureProps {
   userId: string
-  onPhotoCapture: (photoUrl: string) => void
+  /** recibe la ruta de la foto en el bucket */
+  onPhotoCapture: (photoPath: string) => void
   isOpen: boolean
   onClose: () => void
 }
@@ -127,8 +128,8 @@ export const PhotoCapture: React.FC<PhotoCaptureProps> = ({
     
     setIsUploading(true)
     try {
-      const publicUrl = await SupabaseService.uploadPhoto(capturedFile, userId)
-      onPhotoCapture(publicUrl)
+      const photoPath = await SupabaseService.uploadPhoto(capturedFile, userId)
+      onPhotoCapture(photoPath)
       toast.success('Photo added successfully!')
       resetState()
       onClose()

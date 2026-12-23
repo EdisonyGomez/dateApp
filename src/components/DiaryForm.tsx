@@ -24,6 +24,7 @@ import { PhotoCapture } from '@/components/PhotoCapture'
 import { Calendar, Camera, Heart } from 'lucide-react'
 import { toast } from 'sonner'
 import { SupabaseService } from '@/lib/SupabaseService'
+import { usePhotoUrls } from '@/hooks/usePhotoUrls'
 import { HandwritingPad } from './HandwritingPad'
 
 interface DiaryFormProps {
@@ -119,6 +120,7 @@ export const DiaryForm: React.FC<DiaryFormProps> = ({ entry, onSave, onCancel })
   })
   const [uploading, setUploading] = useState(false)
   const [showPhotoCapture, setShowPhotoCapture] = useState(false)
+  const photoUrls = usePhotoUrls(formData.photos)
 
   /* ───────── cargar entrada para edición ───────── */
   useEffect(() => {
@@ -197,27 +199,45 @@ export const DiaryForm: React.FC<DiaryFormProps> = ({ entry, onSave, onCancel })
       return
     }
     const files = Array.from(e.target.files || [])
+    e.target.value = '' // permite volver a elegir el mismo archivo
     if (files.length === 0) return
     setUploading(true)
-    try {
-      const urls = await Promise.all(
-        files.map(file => SupabaseService.uploadPhoto(file, user.id))
-      )
-      setFormData(prev => ({ ...prev, photos: [...prev.photos, ...urls] }))
-    } catch (err) {
-      toast.error('Photo upload failed')
-      console.error(err)
-    } finally {
-      setUploading(false)
+    // allSettled: si una falla, las demás se conservan
+    const results = await Promise.allSettled(
+      files.map(file => SupabaseService.uploadPhoto(file, user.id))
+    )
+    const uploaded = results.flatMap(r => (r.status === 'fulfilled' ? [r.value] : []))
+    const failed = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected')
+    if (uploaded.length > 0) {
+      setFormData(prev => ({ ...prev, photos: [...prev.photos, ...uploaded] }))
     }
+    if (failed.length > 0) {
+      console.error('Photo upload failed:', failed.map(r => r.reason))
+      toast.error(
+        files.length === 1 ? 'Photo upload failed' : `${failed.length} of ${files.length} photos failed to upload`
+      )
+    }
+    setUploading(false)
   }
 
   /* ────── foto desde cámara ────── */
-  const handlePhotoCapture = async (publicUrl: string) => {
-    setFormData(prev => ({ ...prev, photos: [...prev.photos, publicUrl] }))
+  const handlePhotoCapture = async (photoPath: string) => {
+    setFormData(prev => ({ ...prev, photos: [...prev.photos, photoPath] }))
+  }
+
+  /** Borra archivos subidos en este formulario que nunca se guardaron en la entrada. */
+  const discardUnsaved = (refs: string[]) => {
+    const saved = entry?.photos ?? []
+    void SupabaseService.removePhotos(refs.filter(ref => !saved.includes(ref)))
+  }
+
+  const handleCancel = () => {
+    discardUnsaved(formData.photos)
+    onCancel?.()
   }
 
   const removePhoto = (idx: number) => {
+    discardUnsaved([formData.photos[idx]])
     setFormData(prev => ({
       ...prev,
       photos: prev.photos.filter((_, i) => i !== idx)
@@ -358,8 +378,8 @@ export const DiaryForm: React.FC<DiaryFormProps> = ({ entry, onSave, onCancel })
             {formData.photos.length > 0 && (
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {formData.photos.map((photo, idx) => (
-                  <div key={idx} className="relative group">
-                    <img src={photo} alt={`Photo ${idx + 1}`} className="h-24 w-full rounded-lg object-cover sm:h-28" />
+                  <div key={photo} className="relative group">
+                    <img src={photoUrls[idx]} alt={`Photo ${idx + 1}`} className="h-24 w-full rounded-lg bg-muted object-cover sm:h-28" />
                     <button
                       type="button"
                       onClick={() => removePhoto(idx)}
@@ -391,7 +411,7 @@ export const DiaryForm: React.FC<DiaryFormProps> = ({ entry, onSave, onCancel })
               {entry ? 'Update Entry' : 'Save Entry'}
             </Button>
             {onCancel && (
-              <Button type="button" variant="outline" onClick={onCancel}>
+              <Button type="button" variant="outline" onClick={handleCancel} disabled={uploading}>
                 Cancel
               </Button>
             )}
