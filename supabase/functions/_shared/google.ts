@@ -43,6 +43,14 @@ export interface PlanRow {
 
 /* ───────── tokens ───────── */
 
+/** El refresh token ya no sirve (vencido o revocado): solo se arregla reconectando. */
+export class GoogleReauthRequiredError extends Error {
+  constructor(detail: string) {
+    super(`google reauth required: ${detail}`)
+    this.name = "GoogleReauthRequiredError"
+  }
+}
+
 /** Devuelve un access_token válido; refresca contra Google si expiró (cache en la fila). */
 export async function ensureAccessToken(
   admin: SupabaseClient,
@@ -73,7 +81,19 @@ export async function ensureAccessToken(
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body,
   })
-  if (!res.ok) throw new Error(`token refresh failed: ${res.status} ${await res.text()}`)
+  if (!res.ok) {
+    const text = await res.text()
+    // invalid_grant = token vencido/revocado (permanente). El resto (5xx, invalid_client…)
+    // no es culpa de la cuenta → error normal, sin desconectarla.
+    let code: string | undefined
+    try {
+      code = JSON.parse(text).error
+    } catch {
+      /* cuerpo no-JSON → error genérico */
+    }
+    if (code === "invalid_grant") throw new GoogleReauthRequiredError(text)
+    throw new Error(`token refresh failed: ${res.status} ${text}`)
+  }
   const j = (await res.json()) as { access_token: string; expires_in: number }
 
   await admin
