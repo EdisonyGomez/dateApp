@@ -8,19 +8,30 @@ import Index from './pages/Index'
 import NotFound from './pages/NotFound'
 // import ProfilePage from './pages/Profile'
 import EditProfile from './pages/EditProfile'
+import { lazy, Suspense } from 'react'
+
+// TEMPORAL: compresión de las fotos antiguas (/?comprimir-fotos). Ver src/temp.
+const PhotoMigrationPage = lazy(() => import('./temp/PhotoMigrationPage'))
+const isPhotoMigration = new URLSearchParams(window.location.search).has('comprimir-fotos')
 
 const App = () => (
   <BrowserRouter>
     <TooltipProvider>
       <AuthProvider>
         <Toaster />
-        <DailySurprise />
-        <Routes>
-          <Route path="/" element={<Index />} />
-          <Route path="*" element={<NotFound />} />
-          {/* <Route path="/profile" element={<ProfilePage />} /> */}
-          <Route path="/edit-profile" element={<EditProfile />} />
-        </Routes>
+        {isPhotoMigration ? (
+          <Suspense fallback={null}><PhotoMigrationPage /></Suspense>
+        ) : (
+          <>
+            <DailySurprise />
+            <Routes>
+              <Route path="/" element={<Index />} />
+              <Route path="*" element={<NotFound />} />
+              {/* <Route path="/profile" element={<ProfilePage />} /> */}
+              <Route path="/edit-profile" element={<EditProfile />} />
+            </Routes>
+          </>
+        )}
       </AuthProvider>
     </TooltipProvider>
   </BrowserRouter>
