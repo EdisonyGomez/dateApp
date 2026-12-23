@@ -1,6 +1,7 @@
 // src/lib/SupabaseService.ts
 import { DiaryEntry, User } from '@/types'
 import { supabase } from './supabase'
+import { compressPhoto } from './compressPhoto'
 import { DIARY_PHOTOS_BUCKET, toPhotoPath } from './diaryPhotos'
 
 
@@ -132,8 +133,9 @@ export class SupabaseService {
   }
 
   /* ──────────────── FOTOS ──────────────── */
-  /** Sube una foto y devuelve su ruta en el bucket (para mostrarla: usePhotoUrls). */
-  static async uploadPhoto(file: File, userId: string) {
+  /** Comprime y sube una foto; devuelve su ruta en el bucket (para mostrarla: usePhotoUrls). */
+  static async uploadPhoto(original: File, userId: string) {
+    const file = await compressPhoto(original)
     const ext = file.name.match(/\.([a-z0-9]+)$/i)?.[1].toLowerCase() ?? 'jpg'
     const path = `${userId}/${crypto.randomUUID()}.${ext}`
 
