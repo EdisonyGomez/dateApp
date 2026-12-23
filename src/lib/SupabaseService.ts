@@ -1,6 +1,7 @@
 // src/lib/SupabaseService.ts
 import { DiaryEntry, User } from '@/types'
 import { supabase } from './supabase'
+import { DIARY_PHOTOS_BUCKET, toPhotoPath } from './diaryPhotos'
 
 
 // Ordena la pareja de forma estable para unicidad (a < b)
@@ -63,6 +64,18 @@ export class SupabaseService {
     if (updates.date) snakeUpdates.date = updates.date
     if (updates.mood) snakeUpdates.mood = updates.mood
     if (updates.photos) snakeUpdates.photos = updates.photos
+
+    // fotos actuales, para borrar los archivos que la edición haya quitado
+    let previousPhotos: string[] = []
+    if (updates.photos) {
+      const { data: current } = await supabase
+        .from('diary_entries')
+        .select('photos')
+        .eq('id', id)
+        .maybeSingle()
+      previousPhotos = current?.photos ?? []
+    }
+
     const { data, error } = await supabase
       .from('diary_entries')
       .update(snakeUpdates)
@@ -70,13 +83,24 @@ export class SupabaseService {
       .select()
       .single()
     if (error) throw error
+
+    const kept = new Set((updates.photos ?? []).map(toPhotoPath))
+    await SupabaseService.removePhotos(previousPhotos.filter(ref => !kept.has(toPhotoPath(ref))))
     return SupabaseService.toCamel(data)
   }
 
 
   static async deleteDiaryEntry(id: string) {
-    const { error } = await supabase.from('diary_entries').delete().eq('id', id)
+    const { data, error } = await supabase
+      .from('diary_entries')
+      .delete()
+      .eq('id', id)
+      .select('photos')
     if (error) throw error
+    // con RLS, borrar sin permiso no da error: simplemente no borra nada
+    if (!data?.length) throw new Error('Entry was not deleted')
+
+    await SupabaseService.removePhotos(data[0].photos ?? [])
   }
 
   /* ─────── obtener entradas ─────── */
@@ -108,19 +132,27 @@ export class SupabaseService {
   }
 
   /* ──────────────── FOTOS ──────────────── */
+  /** Sube una foto y devuelve su ruta en el bucket (para mostrarla: usePhotoUrls). */
   static async uploadPhoto(file: File, userId: string) {
-    const ext = file.name.split('.').pop()
-    const path = `${userId}/${Date.now()}.${ext}`
+    const ext = file.name.match(/\.([a-z0-9]+)$/i)?.[1].toLowerCase() ?? 'jpg'
+    const path = `${userId}/${crypto.randomUUID()}.${ext}`
 
     const { error } = await supabase
       .storage
-      .from('diary-photos')
-      .upload(path, file, { upsert: true })
+      .from(DIARY_PHOTOS_BUCKET)
+      // nombre único → el contenido nunca cambia y se puede cachear un año
+      .upload(path, file, { cacheControl: '31536000' })
 
     if (error) throw error
+    return path
+  }
 
-    const { data } = supabase.storage.from('diary-photos').getPublicUrl(path)
-    return data.publicUrl
+  /** Borra los archivos de esas fotos. No lanza: un huérfano no debe romper la acción principal. */
+  static async removePhotos(refs: string[]) {
+    const paths = refs.map(toPhotoPath).filter((path): path is string => path !== null)
+    if (paths.length === 0) return
+    const { error } = await supabase.storage.from(DIARY_PHOTOS_BUCKET).remove(paths)
+    if (error) console.error('Error removing photos:', error)
   }
 
   /* ─────── util: snake → camel ─────── */

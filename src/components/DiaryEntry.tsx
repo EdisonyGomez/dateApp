@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
+import { usePhotoUrls } from "@/hooks/usePhotoUrls"
 
 import { BookReaderModal } from "@/components/BookReaderModal"
 import { HandwritingBookModal } from "./HandwritingBookModal"
@@ -166,6 +167,7 @@ export const DiaryEntry: React.FC<DiaryEntryProps> = ({ entry, onEdit, onDelete 
   const { user } = useAuth()
   const isOwn = entry.userId === user?.id
   const validatedMood = entry.mood as MoodKey
+  const photoUrls = usePhotoUrls(entry.photos ?? [])
 
   // Estado UI (paginación/libro)
   // Estado para el modal de libro
@@ -371,12 +373,13 @@ export const DiaryEntry: React.FC<DiaryEntryProps> = ({ entry, onEdit, onDelete 
         {/* Fotos */}
         {entry.photos && entry.photos.length > 0 && (
           <div className="mx-4 mb-3 space-y-4">
-            {entry.photos.map((photo, idx) => (
+            {photoUrls.map((photoUrl, idx) => (
               <div key={idx} className="flex justify-center">
                 {/* PREVIEW tipo página */}
                 <div
                   onClick={() => {
-                    setActiveHandwritingImage(photo)
+                    if (!photoUrl) return
+                    setActiveHandwritingImage(photoUrl)
                     setIsHandwritingBookOpen(true)
                   }}
                   className="cursor-pointer max-w-[360px]"
@@ -388,7 +391,8 @@ export const DiaryEntry: React.FC<DiaryEntryProps> = ({ entry, onEdit, onDelete 
                     )}
                   >
                     <img
-                      src={photo}
+                      src={photoUrl}
+                      loading="lazy"
                       alt="Handwritten diary preview"
                       className="w-full h-full object-contain"
                     />
