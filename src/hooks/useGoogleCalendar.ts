@@ -9,6 +9,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react"
+import { FunctionsHttpError } from "@supabase/supabase-js"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/contexts/AuthProvider"
 import { toast } from "sonner"
@@ -29,6 +30,17 @@ interface SyncResult {
   pushed?: SyncCounts
   pulled?: SyncCounts
   errors?: string[]
+}
+
+/** ¿La función avisó que Google exige reconectar (token vencido/revocado)? */
+async function isReauthRequired(e: unknown): Promise<boolean> {
+  if (!(e instanceof FunctionsHttpError)) return false
+  try {
+    const body = await (e.context as Response).clone().json()
+    return body?.code === "reauth_required"
+  } catch {
+    return false
+  }
 }
 
 const total = (c?: SyncCounts) => (c ? c.created + c.updated + c.deleted : 0)
@@ -89,6 +101,15 @@ export function useGoogleCalendar({ onSynced }: Options = {}) {
         if (total(r.pulled) > 0) onSyncedRef.current?.()
         return r
       } catch (e) {
+        if (await isReauthRequired(e)) {
+          // corta el polling y hace que el botón pase a "Reconectar"
+          setStatus((s) => (s ? { ...s, connected: false } : s))
+          // se avisa aunque el sync sea silencioso: requiere acción del usuario
+          toast.error("La conexión con Google Calendar venció. Toca el ícono de Google para reconectar.", {
+            id: "google-reauth",
+          })
+          return null
+        }
         console.error("google sync failed:", e)
         if (!opts.silent) toast.error("Falló la sincronización con Google")
         return null
@@ -187,5 +208,8 @@ export function useGoogleCalendar({ onSynced }: Options = {}) {
     }
   }, [user])
 
-  return { status, loading, connecting, syncing, connect, sync, refetch: fetchStatus }
+  // hubo una conexión previa (hay calendario) pero ya no es válida
+  const needsReconnect = !!status && !status.connected && !!status.calendarId
+
+  return { status, needsReconnect, loading, connecting, syncing, connect, sync, refetch: fetchStatus }
 }

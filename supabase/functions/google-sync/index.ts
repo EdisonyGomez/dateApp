@@ -19,6 +19,7 @@ import {
   ensureAccessToken,
   gapi,
   googleEventToPlan,
+  GoogleReauthRequiredError,
   planToGoogleEvent,
   type GoogleAccount,
   type GoogleEvent,
@@ -35,6 +36,9 @@ const cors = {
 }
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } })
+
+/** 409: la cuenta existe pero Google exige volver a dar consentimiento. */
+const reauthRequired = () => json({ error: "google reauth required", code: "reauth_required" }, 409)
 
 const enc = (s: string) => encodeURIComponent(s)
 
@@ -68,11 +72,26 @@ Deno.serve(async (req) => {
       .eq("user_id", user.id)
       .maybeSingle()
 
-    if (!account || !account.connected || !account.calendar_id) {
+    if (!account || !account.calendar_id) {
       return json({ error: "google not connected" }, 400)
     }
+    if (!account.connected) return reauthRequired()
 
-    const token = await ensureAccessToken(admin, account as GoogleAccount)
+    let token: string
+    try {
+      token = await ensureAccessToken(admin, account as GoogleAccount)
+    } catch (e) {
+      if (!(e instanceof GoogleReauthRequiredError)) throw e
+      console.warn(e.message)
+      // Marca la cuenta para que la UI ofrezca reconectar. El filtro por token_expiry evita
+      // pisar una reconexión que haya terminado mientras este sync estaba en curso.
+      const mark = admin.from("google_calendar_accounts").update({ connected: false }).eq("user_id", user.id)
+      const { error: markErr } = await (account.token_expiry
+        ? mark.eq("token_expiry", account.token_expiry)
+        : mark.is("token_expiry", null))
+      if (markErr) console.error("mark disconnected failed:", markErr.message)
+      return reauthRequired()
+    }
     const cal = enc(account.calendar_id)
 
     const { data: profile } = await admin
