@@ -311,9 +311,17 @@ export const SharedCalendar: React.FC = () => {
             title={
               google.status?.connected
                 ? `Sincronizar con Google Calendar${google.status.email ? ` (${google.status.email})` : ""}`
-                : "Conectar Google Calendar"
+                : google.needsReconnect
+                  ? "La conexión venció: reconectar Google Calendar"
+                  : "Conectar Google Calendar"
             }
-            aria-label={google.status?.connected ? "Sincronizar con Google Calendar" : "Conectar Google Calendar"}
+            aria-label={
+              google.status?.connected
+                ? "Sincronizar con Google Calendar"
+                : google.needsReconnect
+                  ? "Reconectar Google Calendar"
+                  : "Conectar Google Calendar"
+            }
             className="relative h-9 w-9 rounded-full hover:bg-pink-50"
           >
             {google.connecting || google.syncing ? (
@@ -323,6 +331,9 @@ export const SharedCalendar: React.FC = () => {
             )}
             {google.status?.connected && !google.syncing && !google.connecting && (
               <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500" />
+            )}
+            {google.needsReconnect && !google.connecting && (
+              <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full border-2 border-white bg-amber-500" />
             )}
           </Button>
         </div>
