@@ -119,6 +119,7 @@ export const DiaryForm: React.FC<DiaryFormProps> = ({ entry, onSave, onCancel })
     photos: [] as string[]
   })
   const [uploading, setUploading] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState('')
   const [showPhotoCapture, setShowPhotoCapture] = useState(false)
   const photoUrls = usePhotoUrls(formData.photos)
 
@@ -202,19 +203,23 @@ export const DiaryForm: React.FC<DiaryFormProps> = ({ entry, onSave, onCancel })
     e.target.value = '' // permite volver a elegir el mismo archivo
     if (files.length === 0) return
     setUploading(true)
-    // allSettled: si una falla, las demás se conservan
-    const results = await Promise.allSettled(
-      files.map(file => SupabaseService.uploadPhoto(file, user.id))
-    )
-    const uploaded = results.flatMap(r => (r.status === 'fulfilled' ? [r.value] : []))
-    const failed = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected')
-    if (uploaded.length > 0) {
-      setFormData(prev => ({ ...prev, photos: [...prev.photos, ...uploaded] }))
+    // De una en una: descomprimir varias fotos de cámara a la vez agota la memoria del
+    // teléfono. Si una falla, las demás se conservan.
+    const errors: unknown[] = []
+    for (const [i, file] of files.entries()) {
+      setUploadProgress(files.length > 1 ? `Uploading ${i + 1}/${files.length}…` : 'Uploading…')
+      try {
+        const photoPath = await SupabaseService.uploadPhoto(file, user.id)
+        setFormData(prev => ({ ...prev, photos: [...prev.photos, photoPath] }))
+      } catch (err) {
+        errors.push(err)
+      }
     }
-    if (failed.length > 0) {
-      console.error('Photo upload failed:', failed.map(r => r.reason))
+    if (errors.length > 0) {
+      console.error('Photo upload failed:', errors)
       toast.error(
-        files.length === 1 ? 'Photo upload failed' : `${failed.length} of ${files.length} photos failed to upload`
+        files.length === 1 ? 'Photo upload failed' : `${errors.length} of ${files.length} photos failed to upload`,
+        { description: errors[0] instanceof Error ? errors[0].message : undefined }
       )
     }
     setUploading(false)
@@ -363,7 +368,7 @@ export const DiaryForm: React.FC<DiaryFormProps> = ({ entry, onSave, onCancel })
                 disabled={uploading}
                 className="w-full justify-center gap-1.5 px-2 sm:w-auto sm:px-3"
               >
-                <Camera className="h-4 w-4 shrink-0" /> Add Photos
+                <Camera className="h-4 w-4 shrink-0" /> {uploading ? uploadProgress : 'Add Photos'}
               </Button>
               <Button
                 type="button"
