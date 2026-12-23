@@ -92,11 +92,6 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({ onAvatarUpdate, 
     setUploading(true)
 
     try {
-      // Eliminar avatar anterior si existe
-      if (avatarUrl) {
-        await deleteOldAvatar(avatarUrl)
-      }
-
       const fileExt = file.name.split(".").pop()
       const fileName = `${user.id}-${Date.now()}.${fileExt}`
 
@@ -115,6 +110,11 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({ onAvatarUpdate, 
 
       if (updateError) {
         throw updateError
+      }
+
+      // El anterior se borra al final: si la subida falla, no te quedas sin avatar
+      if (avatarUrl) {
+        await deleteOldAvatar(avatarUrl)
       }
 
       setAvatarUrl(publicUrl)
