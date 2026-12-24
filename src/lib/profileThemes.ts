@@ -69,15 +69,16 @@ export const THEMES: Record<ProfileTheme, ThemeTokens> = {
   default: {
     id: "default",
     flag: "💕",
-    pageBg: "bg-gradient-to-br from-pink-100 via-white to-rose-100",
+    // oscuro como los otros dos: los textos del perfil son blancos en todos los temas
+    pageBg: "bg-gradient-to-br from-[#8f1d4f] via-[#9c2459] to-[#5b1a45]",
     overlay:
-      "radial-gradient(circle at 20% 20%, rgba(244,63,94,0.08), transparent 40%), radial-gradient(circle at 80% 70%, rgba(236,72,153,0.08), transparent 45%)",
-    headline: "from-pink-600 via-rose-500 to-purple-600",
+      "radial-gradient(circle at 20% 20%, rgba(255,182,213,0.16), transparent 40%), radial-gradient(circle at 80% 70%, rgba(255,214,165,0.1), transparent 45%)",
+    headline: "from-pink-100 via-rose-200 to-fuchsia-200",
     iconBg: "from-pink-400 to-rose-500",
-    chip: "bg-pink-100 text-pink-800 border-pink-200",
+    chip: "bg-pink-200/20 text-pink-50 border-pink-200/40",
     button: "from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white",
     ring: "focus-visible:ring-pink-400",
-    accentText: "text-rose-500",
+    accentText: "text-pink-200",
     motifs: ["💕", "🌸", "✨", "💖", "🦋"],
     particleColors: ["#fb7185", "#f472b6", "#f9a8d4", "#ffffff"],
   },

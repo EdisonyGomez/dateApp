@@ -2,6 +2,7 @@ import type React from "react"
 import { Sparkles, Heart } from "lucide-react"
 import { UserAvatar } from "@/components/UserAvatar"
 import { useTexts } from "@/hooks/useLanguage"
+import { firstName } from "@/hooks/useCouple"
 import { calendarTexts } from "./texts"
 
 /**
@@ -20,11 +21,12 @@ interface CalendarHeaderProps {
 
 export const CalendarHeader: React.FC<CalendarHeaderProps> = ({ me, partner, weather }) => {
   const t = useTexts(calendarTexts)
-  const coupleName = partner ? `${me.name} & ${partner.name}` : me.name
+  // con apellidos no caben los dos en un celular
+  const coupleName = [me, partner].flatMap((person) => (person ? [firstName(person.name, person.name)] : [])).join(" & ")
   const fg = weather?.fg ?? "#3b3b40"
 
   return (
-    <div className="flex min-w-0 items-center gap-3">
+    <div className="flex min-w-0 items-center gap-2 sm:gap-3">
       <style>{CH_CSS}</style>
 
       <div className="relative flex items-center">
@@ -48,11 +50,11 @@ export const CalendarHeader: React.FC<CalendarHeaderProps> = ({ me, partner, wea
       </div>
 
       <div className="min-w-0">
-        <div className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-widest" style={{ color: fg, opacity: 0.9 }}>
-          <Sparkles className="ch-spk h-3 w-3" />
+        <div className="flex items-center gap-1 text-[10px] font-semibold uppercase leading-tight sm:text-[11px] sm:tracking-widest" style={{ color: fg, opacity: 0.9 }}>
+          <Sparkles className="ch-spk hidden h-3 w-3 shrink-0 sm:block" />
           {t.title}
         </div>
-        <div className="font-quick truncate text-lg font-extrabold drop-shadow-sm" style={{ color: fg }}>
+        <div className="font-quick truncate text-base min-[400px]:text-lg font-extrabold drop-shadow-sm" style={{ color: fg }}>
           {coupleName}
         </div>
         {weather && (

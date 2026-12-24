@@ -201,7 +201,7 @@ export const PlanForm: React.FC<PlanFormProps> = ({ onSubmit, onCancel, initial,
         ]}
       />
 
-      <div className="space-y-5 rounded-3xl border border-pink-100 bg-white/60 p-5 shadow-sm backdrop-blur-sm">
+      <div className="space-y-5 rounded-3xl border border-pink-100 bg-white/60 p-4 shadow-sm backdrop-blur-sm sm:p-5">
         {/* Título */}
         <Input
           value={form.title}
@@ -301,7 +301,7 @@ export const PlanForm: React.FC<PlanFormProps> = ({ onSubmit, onCancel, initial,
                   onClick={() => set({ category: c.id })}
                   aria-pressed={active}
                   className={cn(
-                    "flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition",
+                    "flex items-center gap-1.5 rounded-xl border px-2 py-2 text-xs font-semibold transition min-[400px]:gap-2 min-[400px]:px-3 min-[400px]:text-sm",
                     active
                       ? "shadow-sm"
                       : "border-pink-100 bg-white/60 text-gray-500 hover:border-pink-200 hover:bg-pink-50/60",

@@ -108,7 +108,7 @@ export const InlineText: React.FC<InlineTextProps> = ({ value, editable, onChang
       onChange={(e) => onChange?.(e.target.value)}
       placeholder={placeholder}
       className={cn(
-        "w-full rounded-xl border border-white/25 bg-white/10 px-3 py-2 text-white outline-none placeholder:text-white/40 focus-visible:ring-2",
+        "w-full rounded-xl border border-white/25 bg-white/10 px-3 py-2 text-white outline-none [color-scheme:dark] placeholder:text-white/40 focus-visible:ring-2",
         ring,
         className,
       )}

@@ -240,7 +240,7 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({ onAvatarUpdate, 
           duration-300 
           cursor-pointer
           hover:bg-pink-50
-          ${dragOver ? "border-pink-400 bg-pink-50 scale-105" : "border-pink-200 hover:border-pink-300"}
+          ${dragOver ? "border-pink-400 bg-pink-50 scale-105" : "border-pink-200 bg-white hover:border-pink-300"}
           ${uploading ? "pointer-events-none opacity-50" : ""}
         `}
         onDragOver={handleDragOver}

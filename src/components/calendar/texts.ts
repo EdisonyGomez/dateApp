@@ -167,7 +167,7 @@ export const calendarTexts = defineTexts<CalendarWords>({
       return `${minutes} min antes`
     },
     onlyFor: (name) => `${name} (individual)`,
-    both: (one, other) => `${one} y ${other} (juntos)`,
+    both: (one, other) => `${one} & ${other} (juntos)`,
     completeTask: "Completar la tarea",
     details: "Detalles del plan",
     markDone: "Marcar como hecha",

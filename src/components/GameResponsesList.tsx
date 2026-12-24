@@ -5,6 +5,7 @@ import { categoryColors, categoryEmojis, REACTION_EMOJIS } from '@/lib/gameConst
 import { UserAvatar } from './UserAvatar'
 import { MessageSquarePlus, Send } from 'lucide-react'
 import { Button } from './ui/button'
+import { useAuth } from '@/contexts/AuthProvider'
 import { useLanguage, useTexts } from '@/hooks/useLanguage'
 import { formatKey } from '@/lib/date'
 import { LOCALES } from '@/lib/i18n'
@@ -30,6 +31,7 @@ export const GameResponsesList: React.FC<GameResponsesListProps> = ({
 }) => {
   const t = useTexts(gameTexts)
   const language = useLanguage()
+  const { profile, partner } = useAuth()
   const [composerOpen, setComposerOpen] = useState<Record<string, boolean>>({})
   const [drafts, setDrafts] = useState<Record<string, string>>({})
 
@@ -161,11 +163,13 @@ export const GameResponsesList: React.FC<GameResponsesListProps> = ({
           {/* Lista de réplicas */}
           {replies.length > 0 && (
             <div className="space-y-2">
-              {replies.map((rep) => (
+              {replies.map((rep) => {
+                const author = [profile, partner].find((person) => person?.id === rep.user_id)
+                return (
                 <div key={rep.id} className="flex items-start gap-3">
                 <UserAvatar
-                  name={profileName}
-                  avatarUrl={profileAvatar}
+                  name={author?.name || t.someone}
+                  avatarUrl={author?.avatar_url}
                   size="sm"
                 />
                   <div className="bg-white border rounded-lg p-2 flex-1">
@@ -175,7 +179,8 @@ export const GameResponsesList: React.FC<GameResponsesListProps> = ({
                     </div>
                   </div>
                 </div>
-              ))}
+                )
+              })}
             </div>
           )}
         </div>

@@ -31,7 +31,7 @@ import { useAuth } from "@/contexts/AuthProvider"
 import { useCoupleMedia } from "@/hooks/useCoupleMedia"
 import { useProfileEditor } from "@/hooks/useProfileEditor"
 import { useDeviceTier } from "@/lib/useDeviceTier"
-import { getTheme, SELECTABLE_THEMES } from "@/lib/profileThemes"
+import { getTheme, SELECTABLE_THEMES, type ThemeTokens } from "@/lib/profileThemes"
 import { CanvasBoundary } from "@/components/three/CanvasBoundary"
 import { ProfileThemeAmbient } from "./ProfileThemeAmbient"
 import { ChipListEditor, InlineText, InlineTextarea } from "./editors"
@@ -73,6 +73,44 @@ const US_CHIPS: { key: ChipKey; icon: React.ElementType }[] = [
   { key: "relationship_milestones", icon: Award },
 ]
 
+// Fuera del componente: definidas dentro serían otro componente en cada
+// dibujo, y el campo en el que se escribe perdería el foco a cada letra.
+const Field: React.FC<{ theme: ThemeTokens; icon: React.ElementType; label: string; children: React.ReactNode; wide?: boolean }> = ({
+  theme,
+  icon: Icon,
+  label,
+  children,
+  wide,
+}) => (
+  <div className={cn("rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-md", wide && "sm:col-span-2")}>
+    <div className="mb-2 flex items-center gap-2">
+      <span className={cn("grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br text-white", theme.iconBg)}>
+        <Icon className="h-4 w-4" />
+      </span>
+      <span className="text-xs font-bold uppercase tracking-wider text-white/70">{label}</span>
+    </div>
+    {children}
+  </div>
+)
+
+const Section: React.FC<{ theme: ThemeTokens; title: string; children: React.ReactNode; delay?: number }> = ({
+  theme,
+  title,
+  children,
+  delay = 0,
+}) => (
+  <motion.section
+    initial={{ opacity: 0, y: 24 }}
+    whileInView={{ opacity: 1, y: 0 }}
+    viewport={{ once: true, amount: 0.15 }}
+    transition={{ duration: 0.5, delay }}
+    className="space-y-4"
+  >
+    <h3 className={cn("bg-gradient-to-r bg-clip-text text-2xl font-extrabold text-transparent", theme.headline)}>{title}</h3>
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{children}</div>
+  </motion.section>
+)
+
 interface ProfileExperienceProps {
   userId: string
   isCurrentUser: boolean
@@ -107,36 +145,6 @@ export const ProfileExperience: React.FC<ProfileExperienceProps> = ({ userId, is
 
   const chip = (k: ChipKey) => (draft[k] as string[] | undefined) ?? []
 
-  const Field: React.FC<{ icon: React.ElementType; label: string; children: React.ReactNode; wide?: boolean }> = ({
-    icon: Icon,
-    label,
-    children,
-    wide,
-  }) => (
-    <div className={cn("rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-md", wide && "sm:col-span-2")}>
-      <div className="mb-2 flex items-center gap-2">
-        <span className={cn("grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br text-white", theme.iconBg)}>
-          <Icon className="h-4 w-4" />
-        </span>
-        <span className="text-xs font-bold uppercase tracking-wider text-white/70">{label}</span>
-      </div>
-      {children}
-    </div>
-  )
-
-  const Section: React.FC<{ title: string; children: React.ReactNode; delay?: number }> = ({ title, children, delay = 0 }) => (
-    <motion.section
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.5, delay }}
-      className="space-y-4"
-    >
-      <h3 className={cn("bg-gradient-to-r bg-clip-text text-2xl font-extrabold text-transparent", theme.headline)}>{title}</h3>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{children}</div>
-    </motion.section>
-  )
-
   return (
     <div className={cn("relative min-h-full overflow-hidden", theme.pageBg)}>
       {/* overlay + ambiente 3D temático */}
@@ -158,7 +166,7 @@ export const ProfileExperience: React.FC<ProfileExperienceProps> = ({ userId, is
             {editable ? (
               <AvatarUploader size="xl" onAvatarUpdate={(url) => setField("avatar_url", url)} />
             ) : (
-              <div className="h-32 w-32 overflow-hidden rounded-3xl border-4 border-white/30 shadow-2xl sm:h-40 sm:w-40">
+              <div className="grid h-32 w-32 place-items-center overflow-hidden rounded-3xl border-4 border-white/30 shadow-2xl sm:h-40 sm:w-40">
                 {draft.avatar_url ? (
                   <img src={draft.avatar_url} alt={draft.name} className="h-full w-full object-cover" />
                 ) : (
@@ -217,48 +225,48 @@ export const ProfileExperience: React.FC<ProfileExperienceProps> = ({ userId, is
         </motion.header>
 
         {/* Identidad */}
-        <Section title={t.identity} delay={0.05}>
-          <Field icon={Calendar} label={t.birthday}>
+        <Section theme={theme} title={t.identity} delay={0.05}>
+          <Field theme={theme} icon={Calendar} label={t.birthday}>
             <InlineText value={draft.birthday} editable={editable} type="date" onChange={(v) => setField("birthday", v)} ring={theme.ring} />
           </Field>
-          <Field icon={Heart} label={t.met}>
+          <Field theme={theme} icon={Heart} label={t.met}>
             <InlineText value={draft.meet_date} editable={editable} type="date" onChange={(v) => setField("meet_date", v)} ring={theme.ring} />
           </Field>
-          <Field icon={Star} label={t.gotchaDay}>
+          <Field theme={theme} icon={Star} label={t.gotchaDay}>
             <InlineText value={draft.chinese_day} editable={editable} onChange={(v) => setField("chinese_day", v)} placeholder="2024-01-01" ring={theme.ring} />
           </Field>
         </Section>
 
         {/* Gustos */}
-        <Section title={t.tastes} delay={0.05}>
+        <Section theme={theme} title={t.tastes} delay={0.05}>
           {TASTE_CHIPS.map((f) => (
-            <Field key={f.key} icon={f.icon} label={t.lists[f.key][0]} wide={f.key === "favorite_movies"}>
+            <Field theme={theme} key={f.key} icon={f.icon} label={t.lists[f.key][0]} wide={f.key === "favorite_movies"}>
               <ChipListEditor items={chip(f.key)} editable={editable} onChange={(n) => setField(f.key as keyof Profile, n as never)} placeholder={t.lists[f.key][1]} chipClass={theme.chip} ring={theme.ring} />
             </Field>
           ))}
-          <Field icon={Headphones} label={t.musicGenre}>
+          <Field theme={theme} icon={Headphones} label={t.musicGenre}>
             <InlineText value={draft.favorite_music} editable={editable} onChange={(v) => setField("favorite_music", v)} placeholder={t.musicGenreExample} ring={theme.ring} />
           </Field>
         </Section>
 
         {/* Nosotros */}
-        <Section title={t.us} delay={0.05}>
-          <Field icon={Heart} label={t.ourStory} wide>
+        <Section theme={theme} title={t.us} delay={0.05}>
+          <Field theme={theme} icon={Heart} label={t.ourStory} wide>
             <InlineTextarea value={draft.love_story} editable={editable} onChange={(v) => setField("love_story", v)} placeholder={t.ourStoryHint} ring={theme.ring} />
           </Field>
-          <Field icon={Music} label={t.ourSong}>
+          <Field theme={theme} icon={Music} label={t.ourSong}>
             <InlineText value={draft.couple_song} editable={editable} onChange={(v) => setField("couple_song", v)} placeholder={SONG_EXAMPLE} ring={theme.ring} />
           </Field>
           {US_CHIPS.map((f) => (
-            <Field key={f.key} icon={f.icon} label={t.lists[f.key][0]} wide={f.key === "relationship_milestones"}>
+            <Field theme={theme} key={f.key} icon={f.icon} label={t.lists[f.key][0]} wide={f.key === "relationship_milestones"}>
               <ChipListEditor items={chip(f.key)} editable={editable} onChange={(n) => setField(f.key as keyof Profile, n as never)} placeholder={t.lists[f.key][1]} chipClass={theme.chip} ring={theme.ring} />
             </Field>
           ))}
         </Section>
 
         {/* Pelis juntos (compartido) */}
-        <Section title={t.watched} delay={0.05}>
-          <Field icon={Film} label={t.moviesAndShows} wide>
+        <Section theme={theme} title={t.watched} delay={0.05}>
+          <Field theme={theme} icon={Film} label={t.moviesAndShows} wide>
             {otherId && (
               <div className="mb-3 flex gap-2">
                 <input
@@ -271,7 +279,7 @@ export const ProfileExperience: React.FC<ProfileExperienceProps> = ({ userId, is
                     }
                   }}
                   placeholder={t.addMovie}
-                  className={cn("flex-1 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-sm text-white outline-none placeholder:text-white/45 focus-visible:ring-2", theme.ring)}
+                  className={cn("min-w-0 flex-1 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-sm text-white outline-none placeholder:text-white/45 focus-visible:ring-2", theme.ring)}
                 />
                 <Button
                   onClick={() => {

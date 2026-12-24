@@ -44,7 +44,7 @@ import { useLanguage, useTexts } from "@/hooks/useLanguage"
 import { calendarTexts } from "@/components/calendar/texts"
 import { textsNow, type Language } from "@/lib/i18n"
 import { holidayTexts } from "@/lib/calendar/texts"
-import { toDateKey, todayKey, formatKey, addDays, keyFromDate, weekdayNames } from "@/lib/date"
+import { toDateKey, todayKey, formatKey, formatRange, addDays, keyFromDate, weekdayNames } from "@/lib/date"
 import { occurrencesByDay, upcomingOccurrences, type Occurrence } from "@/lib/calendar/recurrence"
 import { holidaysByDateKey, type Holiday } from "@/lib/calendar/holidays"
 import { PlanForm } from "@/components/calendar/PlanForm"
@@ -62,12 +62,8 @@ import { motion, AnimatePresence, MotionConfig } from "framer-motion"
 type View = "month" | "week" | "day" | "agenda"
 const VIEWS: View[] = ["month", "week", "day", "agenda"]
 
-const rangeLabel = (start: string, end: string | null, language: Language): string => {
-  const s = toDateKey(start)
-  const e = end ? toDateKey(end) : s
-  const last = formatKey(e, { day: "numeric", month: "short", year: "numeric" }, language)
-  return e === s ? last : `${formatKey(s, { day: "numeric", month: "short" }, language)} – ${last}`
-}
+const rangeLabel = (start: string, end: string | null, language: Language): string =>
+  formatRange(toDateKey(start), toDateKey(end ?? start), language)
 
 /** Slide direccional del grid al cambiar de mes (custom = dirección de navegación). */
 const monthVariants = {
@@ -252,7 +248,7 @@ export const SharedCalendar: React.FC = () => {
     view === "month"
       ? formatKey(anchorKey, { month: "long", year: "numeric" }, language)
       : view === "week"
-        ? `${formatKey(weekStart, { month: "short", day: "numeric" }, language)} – ${formatKey(weekEnd, { month: "short", day: "numeric", year: "numeric" }, language)}`
+        ? formatRange(weekStart, weekEnd, language)
         : view === "day"
           ? formatKey(anchorKey, { weekday: "long", month: "long", day: "numeric" }, language)
           : t.views.agenda
@@ -330,7 +326,7 @@ export const SharedCalendar: React.FC = () => {
       {/* Fila 2: navegación de fecha (propia, no se apila) */}
       {view !== "agenda" ? (
         <div className="flex items-center justify-between gap-2 rounded-2xl bg-white/75 p-1 pl-1.5 shadow-sm backdrop-blur-md">
-          <div className="flex items-center gap-0.5">
+          <div className="flex min-w-0 items-center gap-0.5">
             <Button
               variant="ghost"
               size="icon"
@@ -340,7 +336,7 @@ export const SharedCalendar: React.FC = () => {
             >
               <ChevronLeft className="h-5 w-5" />
             </Button>
-            <span className="font-quick min-w-[8.5rem] text-center text-base font-bold text-gray-800 first-letter:uppercase sm:text-lg">
+            <span className="font-quick min-w-0 text-balance text-center min-[400px]:min-w-[8.5rem] text-base font-bold text-gray-800 first-letter:uppercase sm:text-lg">
               {title}
             </span>
             <Button
@@ -604,8 +600,9 @@ export const SharedCalendar: React.FC = () => {
               </div>
             </div>
           </div>
+          {/* con el dedo no hay hover: en el celular se edita y se borra desde el detalle */}
           {user && p.created_by === user.id && (
-            <div className="flex shrink-0 gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+            <div className="hidden shrink-0 gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 sm:flex">
               <Button variant="ghost" size="icon" onClick={() => openEdit(p)} className="rounded-full text-gray-400 hover:bg-pink-50 hover:text-rose-600" aria-label={t.edit}>
                 <Pencil className="h-4 w-4" />
               </Button>
