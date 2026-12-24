@@ -28,6 +28,21 @@ describe("sculpt", () => {
     expect(new Set(edges.values())).toEqual(new Set([2]))
   })
 
+  it("en un borde fino ningún triángulo queda al revés", () => {
+    const visor: Solid = (x, y, z) => Math.max(Math.hypot(x, z) - 0.3, Math.abs(y - 0.4 * x * x) - 0.012) - 0.01
+    const { index } = sculpt(visor, [-0.4, -0.1, -0.4], [0.4, 0.2, 0.4], 0.03)
+    // recorridos en el mismo sentido, dos vecinos cruzan su arista en direcciones opuestas
+    const directed = new Set<string>()
+    for (let i = 0; i < index.length; i += 3)
+      for (const [a, b] of [
+        [0, 1],
+        [1, 2],
+        [2, 0],
+      ])
+        directed.add(`${index[i + a]}>${index[i + b]}`)
+    expect(directed.size).toBe(index.length)
+  })
+
   it("dos piezas que se tocan se funden en una sin costura", () => {
     const joined: Solid = (x, y, z) => smin(ball(x - 0.3, y, z, 0.35), ball(x + 0.3, y, z, 0.35), 0.15)
     // en la cintura hay más material que con una unión simple

@@ -182,24 +182,27 @@ export function sculpt(f: Solid, min: Point, max: Point, cell: number): MeshData
     normal.set(gradient(f, x, y, z), q)
   }
 
+  // El sentido de cada cara lo da qué lado del cruce está adentro. Deducirlo de las normales falla en los bordes finos.
   const index: number[] = []
-  const quad = (a: number, b: number, c: number, d: number) => {
+  const length = (a: number, b: number) =>
+    (position[a * 3] - position[b * 3]) ** 2 +
+    (position[a * 3 + 1] - position[b * 3 + 1]) ** 2 +
+    (position[a * 3 + 2] - position[b * 3 + 2]) ** 2
+  const quad = (a: number, b: number, c: number, d: number, outward: boolean) => {
     if (a < 0 || b < 0 || c < 0 || d < 0) return
-    const [A, B, C] = [a * 3, b * 3, c * 3]
-    const [ux, uy, uz] = [0, 1, 2].map((i) => position[B + i] - position[A + i])
-    const [wx, wy, wz] = [0, 1, 2].map((i) => position[C + i] - position[A + i])
-    const facing = (uy * wz - uz * wy) * normal[A] + (uz * wx - ux * wz) * normal[A + 1] + (ux * wy - uy * wx) * normal[A + 2]
-    if (facing >= 0) index.push(a, b, c, a, c, d)
-    else index.push(a, c, b, a, d, c)
+    if (!outward) [b, d] = [d, b]
+    // por la diagonal corta los dos triángulos se pliegan menos
+    if (length(a, c) <= length(b, d)) index.push(a, b, c, a, c, d)
+    else index.push(a, b, d, b, c, d)
   }
   for (let k = 1; k < nz - 1; k++)
     for (let j = 1; j < ny - 1; j++)
       for (let i = 1; i < nx - 1; i++) {
         const o = i + j * sy + k * sz
         const inside = field[o] < 0
-        if (inside !== field[o + 1] < 0) quad(vertexAt[o - sy - sz], vertexAt[o - sz], vertexAt[o], vertexAt[o - sy])
-        if (inside !== field[o + sy] < 0) quad(vertexAt[o - 1 - sz], vertexAt[o - sz], vertexAt[o], vertexAt[o - 1])
-        if (inside !== field[o + sz] < 0) quad(vertexAt[o - 1 - sy], vertexAt[o - sy], vertexAt[o], vertexAt[o - 1])
+        if (inside !== field[o + 1] < 0) quad(vertexAt[o - sy - sz], vertexAt[o - sz], vertexAt[o], vertexAt[o - sy], inside)
+        if (inside !== field[o + sy] < 0) quad(vertexAt[o - 1 - sz], vertexAt[o - sz], vertexAt[o], vertexAt[o - 1], !inside)
+        if (inside !== field[o + sz] < 0) quad(vertexAt[o - 1 - sy], vertexAt[o - sy], vertexAt[o], vertexAt[o - 1], inside)
       }
   return { position, normal, index: new Uint32Array(index) }
 }
