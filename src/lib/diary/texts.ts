@@ -133,7 +133,7 @@ export const moodTexts = defineTexts<Record<string, string>>({
   en: {
     happy: "Happy",
     excited: "Excited",
-    enamorado: "Butterflies",
+    enamorado: "With butterflies",
     grateful: "Grateful",
     calm: "Calm",
     neutral: "Okay",

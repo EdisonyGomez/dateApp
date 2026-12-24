@@ -1,14 +1,18 @@
 import { useTheme } from 'next-themes';
 import { Toaster as Sonner, toast } from 'sonner';
+import { useTexts } from '@/hooks/useLanguage';
+import { uiTexts } from './texts';
 
 type ToasterProps = React.ComponentProps<typeof Sonner>;
 
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme = 'system' } = useTheme();
+  const t = useTexts(uiTexts);
 
   return (
     <Sonner
       theme={theme as ToasterProps['theme']}
+      containerAriaLabel={t.notifications}
       className="toaster group"
       toastOptions={{
         classNames: {

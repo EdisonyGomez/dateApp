@@ -41,12 +41,21 @@ export const daysBetween = (a: string, b: string): number => {
   return Math.round(ms / 86_400_000)
 }
 
-/** El día de una clave, escrito en el idioma pedido. */
-export const formatKey = (key: string, options: Intl.DateTimeFormatOptions, language: Language): string => {
+const localDate = (key: string): Date => {
   const [y, m, d] = key.split("-").map(Number)
-  if (!y) return ""
-  return new Date(y, m - 1, d).toLocaleDateString(LOCALES[language], options)
+  return new Date(y, m - 1, d)
 }
+
+/** El día de una clave, escrito en el idioma pedido. */
+export const formatKey = (key: string, options: Intl.DateTimeFormatOptions, language: Language): string =>
+  key ? localDate(key).toLocaleDateString(LOCALES[language], options) : ""
+
+/** "20 a 26 de dic de 2026": sin repetir lo que comparten las dos puntas. */
+export const formatRange = (first: string, last: string, language: Language): string =>
+  new Intl.DateTimeFormat(LOCALES[language], { day: "numeric", month: "short", year: "numeric" }).formatRange(
+    localDate(first),
+    localDate(last),
+  )
 
 /** Los siete días en el orden de `Date.getDay()`: del domingo al sábado. */
 export const weekdayNames = (language: Language, weekday: "long" | "short" | "narrow"): string[] =>

@@ -122,10 +122,10 @@ const handleCloseModal = () => {
       {/* Main Game Card */}
       <Card className="shadow-lg border-pink-100">
         <CardHeader className="bg-gradient-to-r from-pink-50 to-purple-50 rounded-t-lg">
-          <CardTitle className="flex items-center justify-between">
+          <CardTitle className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center">
-              <Heart className="h-6 w-6 mr-2 text-pink-500 animate-pulse" />
-              <span className="bg-gradient-to-r from-pink-600 to-purple-600 bg-clip-text text-transparent font-bold">
+              <Heart className="mr-2 h-6 w-6 shrink-0 animate-pulse text-pink-500" />
+              <span className="bg-gradient-to-r from-pink-600 to-purple-600 bg-clip-text pb-1 leading-tight text-transparent font-bold">
                 {t.title}
               </span>
             </div>

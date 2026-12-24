@@ -17,7 +17,7 @@ export interface Person {
   look: Look
 }
 
-const firstName = (name: string | null | undefined, fallback: string) => name?.trim().split(/\s+/)[0] || fallback
+export const firstName = (name: string | null | undefined, fallback: string) => name?.trim().split(/\s+/)[0] || fallback
 
 export function useCouple() {
   const { user, profile, partner: linked, coupleLoading } = useAuth()

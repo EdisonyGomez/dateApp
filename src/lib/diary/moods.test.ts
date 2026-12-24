@@ -78,7 +78,7 @@ describe("ánimos del diario", () => {
 
   it("cada idioma usa sus propias palabras", () => {
     expect(moodLabel("enamorado", "es")).toBe("Con mariposas")
-    expect(moodLabel("enamorado", "en")).toBe("Butterflies")
+    expect(moodLabel("enamorado", "en")).toBe("With butterflies")
   })
 
   it("un ánimo que no conoce no rompe nada", () => {
