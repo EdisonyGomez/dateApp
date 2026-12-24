@@ -31,6 +31,20 @@ const scaleFor = ({ width, height }: Viewport, fit: { width: number; height: num
 export const showsSpread = (viewport: Viewport): boolean =>
   scaleFor(viewport, SPREAD_FIT) >= scaleFor(viewport, SINGLE_FIT) * SPREAD_MIN_SCALE
 
+/** Lo que ocupan los controles con su aire, en píxeles. */
+const ARROW_ROOM = 68
+const BUTTONS_ROOM = 178
+
+export type Room = "nothing" | "arrows" | "everything"
+
+/** Qué controles caben a cada lado del álbum abierto sin taparlo. */
+export function roomBeside(viewport: Viewport): Room {
+  const [fit, pages] = showsSpread(viewport) ? [SPREAD_FIT, 2] : [SINGLE_FIT, 1]
+  const margin = (viewport.width - scaleFor(viewport, fit) * COVER.width * pages) / 2
+  if (margin >= BUTTONS_ROOM) return "everything"
+  return margin >= ARROW_ROOM ? "arrows" : "nothing"
+}
+
 /** Trozo de escena que se ve a esa distancia. */
 export const visibleArea = ({ width, height }: Viewport, distance: number) => ({
   height: 2 * distance * TAN,

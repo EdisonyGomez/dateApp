@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest"
-import { COVER, frameBook, showsSpread, visibleArea, type Viewport } from "./framing"
+import { COVER, frameBook, roomBeside, showsSpread, visibleArea, type Viewport } from "./framing"
 
-/** tamaño del escenario del álbum en pantallas reales */
+/** tamaño real del escenario del álbum en cada pantalla */
 const SCREENS: Record<string, Viewport> = {
-  "celular pequeño": { width: 288, height: 405 },
-  "celular": { width: 358, height: 500 },
-  "celular acostado": { width: 780, height: 300 },
-  "plegable abierto": { width: 640, height: 600 },
-  "tableta vertical": { width: 736, height: 720 },
-  "portátil": { width: 1200, height: 620 },
-  "monitor grande": { width: 1360, height: 860 },
+  "celular pequeño": { width: 304, height: 420 },
+  "celular": { width: 374, height: 516 },
+  "celular acostado": { width: 828, height: 370 },
+  "celular pequeño acostado": { width: 651, height: 355 },
+  "plegable abierto": { width: 624, height: 499 },
+  "tableta vertical": { width: 752, height: 601 },
+  "portátil": { width: 1360, height: 582 },
+  "monitor grande": { width: 1360, height: 795 },
 }
 
 describe("una o dos páginas", () => {
@@ -17,7 +18,7 @@ describe("una o dos páginas", () => {
     expect(showsSpread(SCREENS[name])).toBe(false)
   })
 
-  it.each(["celular acostado", "plegable abierto", "tableta vertical", "portátil", "monitor grande"])(
+  it.each(["celular acostado", "celular pequeño acostado", "plegable abierto", "tableta vertical", "portátil", "monitor grande"])(
     "%s: el álbum abierto a dos páginas",
     (name) => {
       expect(showsSpread(SCREENS[name])).toBe(true)
@@ -51,5 +52,20 @@ describe("a qué página mira la cámara", () => {
 
   it("con dos páginas se queda en el lomo", () => {
     expect(frameBook(SCREENS["portátil"], { opened: 1, page: 3 }).x).toBe(0)
+  })
+})
+
+describe("qué cabe a los lados del álbum abierto sin taparlo", () => {
+  it.each([
+    ["celular pequeño", "nothing"],
+    ["celular", "nothing"],
+    ["plegable abierto", "nothing"],
+    ["tableta vertical", "nothing"],
+    ["celular pequeño acostado", "arrows"],
+    ["celular acostado", "everything"],
+    ["portátil", "everything"],
+    ["monitor grande", "everything"],
+  ])("%s: %s", (name, fits) => {
+    expect(roomBeside(SCREENS[name])).toBe(fits)
   })
 })

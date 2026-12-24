@@ -17,7 +17,7 @@ const QUALITY = 0.82
 /** Por debajo de esto no compensa perder calidad re-codificando. */
 const SMALL_ENOUGH_BYTES = 500_000
 
-async function loadImage(file: File): Promise<HTMLImageElement> {
+export async function openPhoto(file: Blob, name = "photo"): Promise<HTMLImageElement> {
   const url = URL.createObjectURL(file)
   try {
     // <img> aplica la orientación EXIF en todos los navegadores
@@ -27,7 +27,7 @@ async function loadImage(file: File): Promise<HTMLImageElement> {
     return img
   } catch {
     // p. ej. HEIC fuera de Safari: subirla dejaría una foto que nadie podría ver
-    throw new Error(`"${file.name}" can't be opened by this browser. Try saving it as JPG.`)
+    throw new Error(`"${name}" can't be opened by this browser. Try saving it as JPG.`)
   } finally {
     URL.revokeObjectURL(url)
   }
@@ -36,20 +36,15 @@ async function loadImage(file: File): Promise<HTMLImageElement> {
 const encode = (canvas: HTMLCanvasElement, type: string) =>
   new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, QUALITY))
 
-export async function compressPhoto(file: File): Promise<File> {
-  // un canvas solo conservaría el primer fotograma
-  if (file.type === "image/gif") return file
-
-  const img = await loadImage(file)
+/** Copia de la imagen con el lado corto limitado; null si el navegador no pudo crearla. */
+export async function shrinkPhoto(img: HTMLImageElement, maxShortSide = MAX_SHORT_SIDE): Promise<File | null> {
   const { naturalWidth: width, naturalHeight: height } = img
-  const scale = Math.min(1, MAX_SHORT_SIDE / Math.min(width, height), Math.sqrt(MAX_PIXELS / (width * height)))
-  if (scale === 1 && file.size <= SMALL_ENOUGH_BYTES) return file
-
+  const scale = scaleFor(img, maxShortSide)
   const canvas = document.createElement("canvas")
   canvas.width = Math.round(width * scale)
   canvas.height = Math.round(height * scale)
   const ctx = canvas.getContext("2d")
-  if (!ctx) return file
+  if (!ctx) return null
   ctx.fillStyle = "#fff" // JPEG no tiene transparencia
   ctx.fillRect(0, 0, canvas.width, canvas.height)
   ctx.imageSmoothingQuality = "high"
@@ -59,7 +54,18 @@ export async function compressPhoto(file: File): Promise<File> {
   let blob = await encode(canvas, "image/webp")
   if (blob?.type !== "image/webp") blob = await encode(canvas, "image/jpeg")
   canvas.width = canvas.height = 0 // libera la memoria ya; importa en iOS
+  return blob && new File([blob], blob.type === "image/webp" ? "photo.webp" : "photo.jpg", { type: blob.type })
+}
 
-  if (!blob || blob.size >= file.size) return file
-  return new File([blob], blob.type === "image/webp" ? "photo.webp" : "photo.jpg", { type: blob.type })
+const scaleFor = ({ naturalWidth: width, naturalHeight: height }: HTMLImageElement, maxShortSide: number) =>
+  Math.min(1, maxShortSide / Math.min(width, height), Math.sqrt(MAX_PIXELS / (width * height)))
+
+export async function compressPhoto(file: File): Promise<File> {
+  // un canvas solo conservaría el primer fotograma
+  if (file.type === "image/gif") return file
+
+  const img = await openPhoto(file, file.name)
+  if (scaleFor(img, MAX_SHORT_SIDE) === 1 && file.size <= SMALL_ENOUGH_BYTES) return file
+  const smaller = await shrinkPhoto(img)
+  return smaller && smaller.size < file.size ? smaller : file
 }

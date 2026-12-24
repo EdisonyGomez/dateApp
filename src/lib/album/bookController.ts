@@ -67,6 +67,9 @@ export class BookController {
     this.startQueued()
   }
 
+  /** Algo que se dibuja cambió sin que cambien las páginas (el nombre, una imagen que cargó). */
+  redraw = () => this.view?.refresh()
+
   detach() {
     this.skipReveal()
     this.view = null
