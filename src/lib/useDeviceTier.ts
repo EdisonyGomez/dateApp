@@ -16,21 +16,20 @@ export type DeviceTier = "full" | "lite" | "reduced"
 
 const REDUCED_MQ = "(prefers-reduced-motion: reduce)"
 
+const compute = (): DeviceTier => {
+  if (window.matchMedia(REDUCED_MQ).matches) return "reduced"
+  const cores = navigator.hardwareConcurrency ?? 8
+  const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8
+  if (cores < 4 || mem < 4) return "lite"
+  return "full"
+}
+
 export function useDeviceTier(): DeviceTier {
-  const [tier, setTier] = useState<DeviceTier>("full")
+  // desde el primer render: si no, un equipo modesto alcanza a pedir el bundle 3D
+  const [tier, setTier] = useState<DeviceTier>(compute)
 
   useEffect(() => {
     const mq = window.matchMedia(REDUCED_MQ)
-
-    const compute = (): DeviceTier => {
-      if (mq.matches) return "reduced"
-      const cores = navigator.hardwareConcurrency ?? 8
-      const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8
-      if (cores < 4 || mem < 4) return "lite"
-      return "full"
-    }
-
-    setTier(compute())
     const onChange = () => setTier(compute())
     mq.addEventListener("change", onChange)
     return () => mq.removeEventListener("change", onChange)

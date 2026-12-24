@@ -16,7 +16,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { DiaryEntry as DiaryEntryType } from "@/types"
 import { toast } from "sonner"
-import { Calendar, Heart, BookOpen, CalendarDays, Smile, ChevronDown, RefreshCw, X } from "lucide-react"
+import { Calendar, Heart, BookImage, BookOpen, CalendarDays, Smile, ChevronDown, RefreshCw, X } from "lucide-react"
 import { HeartParticles } from "@/components/HeartParticles"
 import { RomanticBackground } from "@/components/RomanticBackground" // 👈 nuevo import
 import { Reveal3D } from "@/components/motion/Reveal3D"
@@ -30,12 +30,34 @@ const AmbientHearts = lazy(() =>
   import("@/components/three/AmbientHearts").then((m) => ({ default: m.AmbientHearts })),
 )
 
+const AlbumTab = lazy(() => import("@/components/album/AlbumTab"))
+
+const TABS = [
+  { value: "diary", label: "Diary", Icon: BookOpen },
+  { value: "calendar", label: "Calendar", Icon: CalendarDays },
+  { value: "games", label: "Games", Icon: Heart },
+  { value: "album", label: "Juntitos", Icon: BookImage },
+]
+
+/** Los avisos abren la app en su pestaña: /?tab=album */
+const tabFromUrl = () => {
+  const asked = new URLSearchParams(window.location.search).get("tab")
+  return TABS.find((tab) => tab.value === asked)?.value ?? "diary"
+}
+
+/** Pasa si se quedó sin conexión, o si hubo una versión nueva con la app abierta. */
+const AlbumUnavailable = () => (
+  <Card className="rounded-3xl border border-pink-100 bg-white p-8 text-center shadow-xl">
+    <p className="mb-4 font-semibold text-pink-800">No se pudo descargar el álbum.</p>
+    <Button onClick={() => window.location.reload()}>Recargar la página</Button>
+  </Card>
+)
 
 const ENTRIES_PAGE_SIZE = 6
 
 /**
  * Dashboard principal:
- * - Gestiona pestañas (diario, calendario, juegos)
+ * - Gestiona pestañas (diario, calendario, juegos, álbum)
  * - Filtra/busca entradas
  * - Maneja modos de lectura (timeline / dueto)
  * - Integra el fondo romántico y partículas de corazones
@@ -44,6 +66,7 @@ export const Dashboard: React.FC = () => {
   const { user, partner } = useAuth()
   const tier = useDeviceTier()
   const { entries, loading, addEntry, updateEntry, deleteEntry, getEntryByDate } = useDiaryEntries()
+  const [tab, setTab] = useState(tabFromUrl)
   const [showForm, setShowForm] = useState(false)
   const [editingEntry, setEditingEntry] = useState<DiaryEntryType | null>(null)
   const [showPartnerLink, setShowPartnerLink] = useState(false)
@@ -244,29 +267,18 @@ const { refreshEntries, refreshing } = useDiaryEntries()
       <Header onNewEntry={handleNewEntry} onShowPartnerLink={() => setShowPartnerLink(true)} />
 
       <div className="container mx-auto px-4 py-8 max-w-4xl relative z-10">
-        <Tabs defaultValue="diary" className="space-y-6">
-          <TabsList className="grid grid-cols-3 bg-pink-50 rounded-2xl shadow-lg border border-pink-100 p-1">
-            <TabsTrigger
-              value="diary"
-              className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-pink-400 data-[state=active]:to-rose-500 data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:rounded-xl transition-all duration-300 ease-in-out text-pink-700 font-semibold text-lg py-2 rounded-xl hover:text-rose-600 hover:scale-105"
-            >
-              <BookOpen className="h-5 w-5 mr-2" />
-              Diary
-            </TabsTrigger>
-            <TabsTrigger
-              value="calendar"
-              className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-pink-400 data-[state=active]:to-rose-500 data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:rounded-xl transition-all duration-300 ease-in-out text-pink-700 font-semibold text-lg py-2 rounded-xl hover:text-rose-600 hover:scale-105"
-            >
-              <CalendarDays className="h-5 w-5 mr-2" />
-              Calendar
-            </TabsTrigger>
-            <TabsTrigger
-              value="games"
-              className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-pink-400 data-[state=active]:to-rose-500 data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:rounded-xl transition-all duration-300 ease-in-out text-pink-700 font-semibold text-lg py-2 rounded-xl hover:text-rose-600 hover:scale-105"
-            >
-              <Heart className="h-5 w-5 mr-2" />
-              Games
-            </TabsTrigger>
+        <Tabs value={tab} onValueChange={setTab} className="space-y-6">
+          <TabsList className="grid h-auto grid-cols-4 bg-pink-50 rounded-2xl shadow-lg border border-pink-100 p-1">
+            {TABS.map(({ value, label, Icon }) => (
+              <TabsTrigger
+                key={value}
+                value={value}
+                className="min-w-0 flex-col gap-1 px-1 py-2 text-xs min-[360px]:text-[13px] sm:flex-row sm:gap-2 sm:px-3 sm:text-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-pink-600 data-[state=active]:to-rose-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-xl transition-all duration-300 ease-in-out text-pink-800 font-semibold hover:text-rose-600 sm:hover:scale-105"
+              >
+                <Icon className="h-5 w-5 shrink-0" aria-hidden />
+                {label}
+              </TabsTrigger>
+            ))}
           </TabsList>
 
           {/* ───────────── DIARY TAB ───────────── */}
@@ -549,6 +561,15 @@ const { refreshEntries, refreshing } = useDiaryEntries()
                 <CoupleGames />
               </CardContent>
             </Card>
+          </TabsContent>
+
+          {/* ───────────── ÁLBUM TAB ───────────── */}
+          <TabsContent value="album" className="animate-fade-in">
+            <CanvasBoundary fallback={<AlbumUnavailable />}>
+              <Suspense fallback={null}>
+                <AlbumTab onLinkPartner={() => setShowPartnerLink(true)} />
+              </Suspense>
+            </CanvasBoundary>
           </TabsContent>
         </Tabs>
       </div>

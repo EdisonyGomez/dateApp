@@ -57,7 +57,7 @@ supabase.auth.onAuthStateChange((event) => {
 })
 
 /** Devuelve ruta → URL firmada. Las rutas sin acceso o inexistentes no aparecen. */
-export async function signPhotoPaths(paths: string[]): Promise<Record<string, string>> {
+export async function signPhotoPaths(paths: string[], bucket = DIARY_PHOTOS_BUCKET): Promise<Record<string, string>> {
   const usable = (entry?: UrlCache[string]) => !!entry && entry.expiresAt - Date.now() > MIN_REMAINING_MS
   const cache = readCache()
   const signed: Record<string, string> = {}
@@ -68,7 +68,7 @@ export async function signPhotoPaths(paths: string[]): Promise<Record<string, st
   }
   if (missing.length === 0) return signed
 
-  const { data, error } = await supabase.storage.from(DIARY_PHOTOS_BUCKET).createSignedUrls(missing, TTL_SECONDS)
+  const { data, error } = await supabase.storage.from(bucket).createSignedUrls(missing, TTL_SECONDS)
   if (error) throw error
 
   // se relee: otra tarjeta pudo escribir mientras esperábamos
