@@ -28,15 +28,15 @@ export const PartnerLinkForm: React.FC = () => {
     e.preventDefault()
 
     if (!user) {
-      toast.error('You must be logged in')
+      toast.error('Entra a tu cuenta primero')
       return
     }
     if (!partnerEmail.trim()) {
-      toast.error("Please enter your partner's email")
+      toast.error('Escribe el correo de tu pareja')
       return
     }
     if (partnerEmail === user.email) {
-      toast.error('You cannot link to yourself')
+      toast.error('Ese es tu propio correo. Escribe el de tu pareja.')
       return
     }
 
@@ -50,11 +50,11 @@ export const PartnerLinkForm: React.FC = () => {
         .eq('email', partnerEmail.trim())
         .maybeSingle();           // ← no lanza PGRST116
       if (error || !partnerProfile) {
-        toast.error('Partner not found. They must register first.')
+        toast.error('No hay una cuenta con ese correo. Tu pareja debe registrarse primero.')
         return
       }
       if (partnerProfile.partner_id && partnerProfile.partner_id !== user.id) {
-        toast.error('This user is already linked to someone else')
+        toast.error('Esa cuenta ya está vinculada con otra persona')
         return
       }
 
@@ -62,13 +62,13 @@ export const PartnerLinkForm: React.FC = () => {
       await SupabaseService.linkPartners(user.id, partnerProfile.id)
       await SupabaseService.linkPartners(partnerProfile.id, user.id)
 
-      toast.success('Partner linked successfully! 💕')
+      toast.success('Pareja vinculada 💕')
       setPartnerEmail('')
       // el resto de la app sabe del vínculo por el perfil
       await queryClient.invalidateQueries({ queryKey: ['profile', user.id] })
     } catch (err) {
       console.error(err)
-      toast.error('Failed to link partner')
+      toast.error('No se pudo vincular. Revisa tu conexión e inténtalo de nuevo.')
     } finally {
       setLoading(false)
     }
@@ -83,28 +83,28 @@ export const PartnerLinkForm: React.FC = () => {
             <Users className="h-6 w-6 text-pink-600" />
           </div>
         </div>
-        <CardTitle className="text-xl">Link Your Partner</CardTitle>
-        <CardDescription>Connect with your partner to start sharing diary entries</CardDescription>
+        <CardTitle className="text-xl">Vincula a tu pareja</CardTitle>
+        <CardDescription>Así leen las cartas del otro y sus avatares viven juntos</CardDescription>
       </CardHeader>
 
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="partner-email">Partner's Email</Label>
+            <Label htmlFor="partner-email">Correo de tu pareja</Label>
             <Input
               id="partner-email"
               type="email"
-              placeholder="partner@email.com"
+              placeholder="nombre@correo.com"
               value={partnerEmail}
               onChange={e => setPartnerEmail(e.target.value)}
               required
             />
-            <p className="text-xs text-muted-foreground">Your partner must already have an account</p>
+            <p className="text-xs text-muted-foreground">Tu pareja ya debe tener una cuenta en el diario</p>
           </div>
 
           <Button type="submit" className="w-full" disabled={loading}>
             <Heart className="h-4 w-4 mr-2" />
-            {loading ? 'Linking...' : 'Link Partner'}
+            {loading ? 'Vinculando…' : 'Vincular'}
           </Button>
         </form>
       </CardContent>

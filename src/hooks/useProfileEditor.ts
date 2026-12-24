@@ -7,6 +7,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react"
+import { useQueryClient } from "@tanstack/react-query"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/contexts/AuthProvider"
 import { toast } from "sonner"
@@ -39,6 +40,7 @@ const EDITABLE_COLUMNS: (keyof Profile)[] = [
 
 export function useProfileEditor(userId: string | undefined, editable: boolean) {
   const { profile: selfProfile } = useAuth()
+  const queryClient = useQueryClient()
   const [draft, setDraft] = useState<Profile | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -90,8 +92,10 @@ export function useProfileEditor(userId: string | undefined, editable: boolean) 
     }
     toast.success("Perfil guardado ✨")
     setDirty(false)
+    // el resto de la app te saluda por tu nombre
+    void queryClient.invalidateQueries({ queryKey: ["profile", userId] })
     return true
-  }, [draft, userId])
+  }, [draft, userId, queryClient])
 
   return { draft, loading, saving, dirty, setField, save }
 }
