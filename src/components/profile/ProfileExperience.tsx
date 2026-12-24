@@ -36,6 +36,8 @@ import { CanvasBoundary } from "@/components/three/CanvasBoundary"
 import { ProfileThemeAmbient } from "./ProfileThemeAmbient"
 import { ChipListEditor, InlineText, InlineTextarea } from "./editors"
 import type { Profile } from "@/types"
+import { useTexts } from "@/hooks/useLanguage"
+import { profileTexts } from "./texts"
 
 type ChipKey =
   | "languages"
@@ -51,22 +53,24 @@ type ChipKey =
   | "pet_names"
   | "relationship_milestones"
 
-const TASTE_CHIPS: { key: ChipKey; label: string; icon: React.ElementType; ph: string }[] = [
-  { key: "languages", label: "Idiomas", icon: Languages, ph: "Español, 中文…" },
-  { key: "favorite_foods", label: "Comidas favoritas", icon: ChefHat, ph: "Sushi, arepa…" },
-  { key: "hobbies", label: "Pasatiempos", icon: Palette, ph: "Leer, bailar…" },
-  { key: "favorite_songs", label: "Canciones favoritas", icon: Music, ph: "Yellow — Coldplay…" },
-  { key: "favorite_movies", label: "Películas favoritas", icon: Clapperboard, ph: "The Notebook…" },
+const SONG_EXAMPLE = "Perfect — Ed Sheeran"
+
+const TASTE_CHIPS: { key: ChipKey; icon: React.ElementType }[] = [
+  { key: "languages", icon: Languages },
+  { key: "favorite_foods", icon: ChefHat },
+  { key: "hobbies", icon: Palette },
+  { key: "favorite_songs", icon: Music },
+  { key: "favorite_movies", icon: Clapperboard },
 ]
 
-const US_CHIPS: { key: ChipKey; label: string; icon: React.ElementType; ph: string }[] = [
-  { key: "special_places", label: "Lugares especiales", icon: MapPin, ph: "Café Luna…" },
-  { key: "favorite_activities", label: "Actividades juntos", icon: Target, ph: "Cocinar los domingos…" },
-  { key: "dream_destinations", label: "Destinos de ensueño", icon: Plane, ph: "Japón en primavera…" },
-  { key: "future_goals", label: "Metas como pareja", icon: Trophy, ph: "Nuestra primera casa…" },
-  { key: "love_languages", label: "Lenguajes del amor", icon: MessageSquareHeart, ph: "Tiempo de calidad…" },
-  { key: "pet_names", label: "Apodos cariñosos", icon: PawPrint, ph: "Mi amor…" },
-  { key: "relationship_milestones", label: "Hitos de la relación", icon: Award, ph: "Primer te amo…" },
+const US_CHIPS: { key: ChipKey; icon: React.ElementType }[] = [
+  { key: "special_places", icon: MapPin },
+  { key: "favorite_activities", icon: Target },
+  { key: "dream_destinations", icon: Plane },
+  { key: "future_goals", icon: Trophy },
+  { key: "love_languages", icon: MessageSquareHeart },
+  { key: "pet_names", icon: PawPrint },
+  { key: "relationship_milestones", icon: Award },
 ]
 
 interface ProfileExperienceProps {
@@ -76,6 +80,7 @@ interface ProfileExperienceProps {
 }
 
 export const ProfileExperience: React.FC<ProfileExperienceProps> = ({ userId, isCurrentUser, initialProfile }) => {
+  const t = useTexts(profileTexts)
   const { user, partner } = useAuth()
   const tier = useDeviceTier()
   const { draft, loading, saving, dirty, setField, save } = useProfileEditor(userId, isCurrentUser)
@@ -157,7 +162,7 @@ export const ProfileExperience: React.FC<ProfileExperienceProps> = ({ userId, is
                 {draft.avatar_url ? (
                   <img src={draft.avatar_url} alt={draft.name} className="h-full w-full object-cover" />
                 ) : (
-                  <UserAvatar name={draft.name || initialProfile?.name || "Usuario"} size="xl" />
+                  <UserAvatar name={draft.name || initialProfile?.name || t.someone} size="xl" />
                 )}
               </div>
             )}
@@ -170,7 +175,7 @@ export const ProfileExperience: React.FC<ProfileExperienceProps> = ({ userId, is
                 value={draft.name}
                 editable
                 onChange={(v) => setField("name", v)}
-                placeholder="Tu nombre"
+                placeholder={t.yourName}
                 ring={theme.ring}
                 className="text-3xl font-extrabold sm:text-4xl"
               />
@@ -182,7 +187,7 @@ export const ProfileExperience: React.FC<ProfileExperienceProps> = ({ userId, is
                 value={draft.profession}
                 editable={editable}
                 onChange={(v) => setField("profession", v)}
-                placeholder="Profesión"
+                placeholder={t.profession}
                 ring={theme.ring}
                 className={cn("text-lg font-semibold", theme.accentText)}
               />
@@ -191,19 +196,19 @@ export const ProfileExperience: React.FC<ProfileExperienceProps> = ({ userId, is
             {/* selector de tema (solo edición) */}
             {editable && (
               <div className="mt-4 flex flex-wrap justify-center gap-2 sm:justify-start">
-                {SELECTABLE_THEMES.map((t) => (
+                {SELECTABLE_THEMES.map((option) => (
                   <button
-                    key={t.id}
+                    key={option.id}
                     type="button"
-                    onClick={() => setField("profile_theme", t.id)}
+                    onClick={() => setField("profile_theme", option.id)}
                     className={cn(
                       "rounded-full border px-3 py-1 text-sm font-medium transition",
-                      draft.profile_theme === t.id || (!draft.profile_theme && t.id === "default")
+                      draft.profile_theme === option.id || (!draft.profile_theme && option.id === "default")
                         ? "border-white bg-white/25 text-white"
                         : "border-white/25 bg-white/10 text-white/70 hover:bg-white/20",
                     )}
                   >
-                    {t.flag} {t.label}
+                    {option.flag} {t.themes[option.id]}
                   </button>
                 ))}
               </div>
@@ -212,48 +217,48 @@ export const ProfileExperience: React.FC<ProfileExperienceProps> = ({ userId, is
         </motion.header>
 
         {/* Identidad */}
-        <Section title="Identidad" delay={0.05}>
-          <Field icon={Calendar} label="Cumpleaños">
+        <Section title={t.identity} delay={0.05}>
+          <Field icon={Calendar} label={t.birthday}>
             <InlineText value={draft.birthday} editable={editable} type="date" onChange={(v) => setField("birthday", v)} ring={theme.ring} />
           </Field>
-          <Field icon={Heart} label="Se conocieron">
+          <Field icon={Heart} label={t.met}>
             <InlineText value={draft.meet_date} editable={editable} type="date" onChange={(v) => setField("meet_date", v)} ring={theme.ring} />
           </Field>
-          <Field icon={Star} label="Gotcha Day">
+          <Field icon={Star} label={t.gotchaDay}>
             <InlineText value={draft.chinese_day} editable={editable} onChange={(v) => setField("chinese_day", v)} placeholder="2024-01-01" ring={theme.ring} />
           </Field>
         </Section>
 
         {/* Gustos */}
-        <Section title="Gustos & pasiones" delay={0.05}>
+        <Section title={t.tastes} delay={0.05}>
           {TASTE_CHIPS.map((f) => (
-            <Field key={f.key} icon={f.icon} label={f.label} wide={f.key === "favorite_movies"}>
-              <ChipListEditor items={chip(f.key)} editable={editable} onChange={(n) => setField(f.key as keyof Profile, n as never)} placeholder={f.ph} chipClass={theme.chip} ring={theme.ring} />
+            <Field key={f.key} icon={f.icon} label={t.lists[f.key][0]} wide={f.key === "favorite_movies"}>
+              <ChipListEditor items={chip(f.key)} editable={editable} onChange={(n) => setField(f.key as keyof Profile, n as never)} placeholder={t.lists[f.key][1]} chipClass={theme.chip} ring={theme.ring} />
             </Field>
           ))}
-          <Field icon={Headphones} label="Género musical">
-            <InlineText value={draft.favorite_music} editable={editable} onChange={(v) => setField("favorite_music", v)} placeholder="Pop, C-pop…" ring={theme.ring} />
+          <Field icon={Headphones} label={t.musicGenre}>
+            <InlineText value={draft.favorite_music} editable={editable} onChange={(v) => setField("favorite_music", v)} placeholder={t.musicGenreExample} ring={theme.ring} />
           </Field>
         </Section>
 
         {/* Nosotros */}
-        <Section title="Nosotros" delay={0.05}>
-          <Field icon={Heart} label="Nuestra historia" wide>
-            <InlineTextarea value={draft.love_story} editable={editable} onChange={(v) => setField("love_story", v)} placeholder="Cómo empezó todo…" ring={theme.ring} />
+        <Section title={t.us} delay={0.05}>
+          <Field icon={Heart} label={t.ourStory} wide>
+            <InlineTextarea value={draft.love_story} editable={editable} onChange={(v) => setField("love_story", v)} placeholder={t.ourStoryHint} ring={theme.ring} />
           </Field>
-          <Field icon={Music} label="Nuestra canción">
-            <InlineText value={draft.couple_song} editable={editable} onChange={(v) => setField("couple_song", v)} placeholder="Perfect — Ed Sheeran" ring={theme.ring} />
+          <Field icon={Music} label={t.ourSong}>
+            <InlineText value={draft.couple_song} editable={editable} onChange={(v) => setField("couple_song", v)} placeholder={SONG_EXAMPLE} ring={theme.ring} />
           </Field>
           {US_CHIPS.map((f) => (
-            <Field key={f.key} icon={f.icon} label={f.label} wide={f.key === "relationship_milestones"}>
-              <ChipListEditor items={chip(f.key)} editable={editable} onChange={(n) => setField(f.key as keyof Profile, n as never)} placeholder={f.ph} chipClass={theme.chip} ring={theme.ring} />
+            <Field key={f.key} icon={f.icon} label={t.lists[f.key][0]} wide={f.key === "relationship_milestones"}>
+              <ChipListEditor items={chip(f.key)} editable={editable} onChange={(n) => setField(f.key as keyof Profile, n as never)} placeholder={t.lists[f.key][1]} chipClass={theme.chip} ring={theme.ring} />
             </Field>
           ))}
         </Section>
 
         {/* Pelis juntos (compartido) */}
-        <Section title="Vistas juntos 🍿" delay={0.05}>
-          <Field icon={Film} label="Películas y series" wide>
+        <Section title={t.watched} delay={0.05}>
+          <Field icon={Film} label={t.moviesAndShows} wide>
             {otherId && (
               <div className="mb-3 flex gap-2">
                 <input
@@ -265,7 +270,7 @@ export const ProfileExperience: React.FC<ProfileExperienceProps> = ({ userId, is
                       setNewTitle("")
                     }
                   }}
-                  placeholder="Añadir peli/serie…"
+                  placeholder={t.addMovie}
                   className={cn("flex-1 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-sm text-white outline-none placeholder:text-white/45 focus-visible:ring-2", theme.ring)}
                 />
                 <Button
@@ -277,7 +282,7 @@ export const ProfileExperience: React.FC<ProfileExperienceProps> = ({ userId, is
                   }}
                   className={cn("rounded-full bg-gradient-to-r", theme.button)}
                 >
-                  Añadir
+                  {t.add}
                 </Button>
               </div>
             )}
@@ -287,7 +292,7 @@ export const ProfileExperience: React.FC<ProfileExperienceProps> = ({ userId, is
                   <div className="min-w-0">
                     <p className="truncate font-medium text-white">{m.title}</p>
                     <p className="text-xs text-white/60">
-                      Tú: {m.your ?? "—"} · Pareja: {m.partner ?? "—"}
+                      {t.ratings(m.your, m.partner)}
                     </p>
                   </div>
                   <div className="flex gap-1">
@@ -295,6 +300,7 @@ export const ProfileExperience: React.FC<ProfileExperienceProps> = ({ userId, is
                       <button
                         key={n}
                         onClick={() => rateMedia({ id: m.id, rating: n })}
+                        aria-label={t.rate(n)}
                         className="rounded-full bg-white/15 px-2 py-0.5 text-xs text-white hover:bg-white/30"
                       >
                         {n}★
@@ -303,7 +309,7 @@ export const ProfileExperience: React.FC<ProfileExperienceProps> = ({ userId, is
                   </div>
                 </div>
               ))}
-              {watched.length === 0 && <p className="text-sm text-white/50">Aún nada. ¡Añadan su primera peli juntos!</p>}
+              {watched.length === 0 && <p className="text-sm text-white/50">{t.nothingWatched}</p>}
             </div>
           </Field>
         </Section>
@@ -318,7 +324,7 @@ export const ProfileExperience: React.FC<ProfileExperienceProps> = ({ userId, is
             className={cn("rounded-full bg-gradient-to-r px-6 font-semibold shadow-lg", theme.button)}
           >
             {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-            {dirty ? "Guardar cambios" : "Guardado"}
+            {dirty ? t.save : t.noChanges}
           </Button>
         </div>
       )}

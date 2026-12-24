@@ -54,58 +54,38 @@ export const EYE_COLORS = {
   violeta: "#9168d4",
 } as const
 
-/** Lo que se elige viendo una miniatura. */
+/** Lo que se elige viendo una miniatura. Cómo se llama cada cosa está en names.ts. */
 export const OPTIONS = {
-  shape: { redonda: "Redonda", ovalada: "Ovalada", cuadrada: "Marcada" },
-  eyes: { brillantes: "Brillantes", pestanas: "Con pestañas", boton: "De botón", serenos: "Serenos" },
-  brows: { suaves: "Suaves", rectas: "Rectas", gruesas: "Gruesas" },
-  extra: { nada: "Sin nada", pecas: "Pecas", lunar: "Lunar", bigote: "Bigote", candado: "Candado", barba: "Barba" },
-  hair: {
-    corto: "De lado",
-    despeinado: "Despeinado",
-    tupe: "Copete",
-    rapado: "Rapado",
-    rizos: "Rizos cortos",
-    afro: "Afro",
-    melena: "Melena con flequillo",
-    largo: "Largo liso",
-    ondas: "Largo ondulado",
-    rizado: "Largo rizado",
-    coletas: "Dos coletas",
-    cola: "Cola alta",
-    mono: "Moño",
-    chongos: "Dos moñitos",
-    trenzas: "Trenzas",
-    calvo: "Sin pelo",
-  },
-  outfit: {
-    buzo: "Buzo",
-    camiseta: "Camiseta",
-    vestido: "Vestido",
-    overol: "Overol",
-    cuello: "Chaqueta de cuello alto",
-    qipao: "Qipao",
-    oso: "Pijama de osito",
-    conejo: "Pijama de conejito",
-    cerdo: "Pijama de cerdito",
-  },
-  print: { liso: "Liso", rayas: "Rayas", lunares: "Lunares", corazon: "Corazón" },
-  hat: {
-    nada: "Sin nada",
-    lana: "Gorro de lana",
-    gorra: "Gorra",
-    boina: "Boina",
-    vueltiao: "Sombrero vueltiao",
-    flores: "Corona de flores",
-    lazo: "Lazo",
-    audifonos: "Audífonos",
-    gato: "Orejitas de gato",
-  },
-  glasses: { nada: "Sin nada", redondas: "Redondas", cuadradas: "Cuadradas", corazon: "De corazón" },
-  neck: { nada: "Sin nada", bufanda: "Bufanda", collar: "Collar de corazón" },
+  shape: ["redonda", "ovalada", "cuadrada"],
+  eyes: ["brillantes", "pestanas", "boton", "serenos"],
+  brows: ["suaves", "rectas", "gruesas"],
+  extra: ["nada", "pecas", "lunar", "bigote", "candado", "barba"],
+  hair: [
+    "corto",
+    "despeinado",
+    "tupe",
+    "rapado",
+    "rizos",
+    "afro",
+    "melena",
+    "largo",
+    "ondas",
+    "rizado",
+    "coletas",
+    "cola",
+    "mono",
+    "chongos",
+    "trenzas",
+    "calvo",
+  ],
+  outfit: ["buzo", "camiseta", "vestido", "overol", "cuello", "qipao", "oso", "conejo", "cerdo"],
+  print: ["liso", "rayas", "lunares", "corazon"],
+  hat: ["nada", "lana", "gorra", "boina", "vueltiao", "flores", "lazo", "audifonos", "gato"],
+  glasses: ["nada", "redondas", "cuadradas", "corazon"],
+  neck: ["nada", "bufanda", "collar"],
 } as const
 
-type OptionId<K extends keyof typeof OPTIONS> = Extract<keyof (typeof OPTIONS)[K], string>
+type OptionId<K extends keyof typeof OPTIONS> = (typeof OPTIONS)[K][number]
 export type ColorId = keyof typeof COLORS
 
 export interface Look {
@@ -142,10 +122,13 @@ export const PALETTES: Record<ColorField, Record<string, string>> = {
   accent: COLORS,
 }
 
-const CATALOG: Record<LookField, Record<string, unknown>> = { ...OPTIONS, ...PALETTES }
-
-const WITH_ACCENTS: Record<string, string> = { castano: "castaño", ebano: "ébano", cafe: "café", carbon: "carbón" }
-export const colorLabel = (id: string): string => WITH_ACCENTS[id] ?? id
+const CATALOG: Record<LookField, readonly string[]> = {
+  ...OPTIONS,
+  ...(Object.fromEntries(Object.entries(PALETTES).map(([field, palette]) => [field, Object.keys(palette)])) as Record<
+    ColorField,
+    string[]
+  >),
+}
 
 /** Dos personas distintas, para quienes todavía no han creado el suyo. */
 export const STARTER_LOOKS: readonly [Look, Look] = [
@@ -196,7 +179,7 @@ export const starterLook = (person: string, partner: string | null | undefined):
 /** Lee algo guardado sin fiarse de su forma: cada campo raro vuelve a su valor base. */
 export function parseLook(data: unknown, base: Look): Look {
   const saved = (data ?? {}) as Record<string, unknown>
-  const known = (field: LookField, value: unknown) => Object.keys(CATALOG[field]).includes(value as string)
+  const known = (field: LookField, value: unknown) => CATALOG[field].includes(value as string)
   return Object.fromEntries(
     Object.entries(base).map(([field, value]) => [field, known(field as LookField, saved[field]) ? saved[field] : value]),
   ) as unknown as Look
@@ -205,11 +188,8 @@ export function parseLook(data: unknown, base: Look): Look {
 const ACCESSORIES: OptionField[] = ["hat", "glasses", "neck", "extra"]
 
 export function surpriseLook(rand: () => number = Math.random): Look {
-  const pick = (options: object) => {
-    const ids = Object.keys(options)
-    return ids[Math.floor(rand() * ids.length)]
-  }
-  const look = Object.fromEntries(Object.entries(CATALOG).map(([field, options]) => [field, pick(options)]))
+  const pick = (ids: readonly string[]) => ids[Math.floor(rand() * ids.length)]
+  const look = Object.fromEntries(Object.entries(CATALOG).map(([field, ids]) => [field, pick(ids)]))
   // la mitad de las veces sin accesorio: si no, todos salen disfrazados
   for (const field of ACCESSORIES) if (rand() < 0.5) look[field] = "nada"
   return look as unknown as Look

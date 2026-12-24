@@ -13,6 +13,8 @@ export interface PageContext {
   /** "8 fotos, desde febrero de 2026" */
   subtitle: string
   imageOf: (photo: AlbumPhoto) => Picture | undefined
+  /** lo que dice el hueco de la próxima foto */
+  invite(isFirst: boolean): string
   /** fotos que todavía no se dibujan porque se están pegando */
   hidden?: ReadonlySet<string>
 }
@@ -74,10 +76,10 @@ const PAGE_ART: { [K in Page["kind"]]: (g: Ctx, page: Extract<Page, { kind: K }>
     })
   },
 
-  next(g, { first }) {
+  next(g, { first }, { invite }) {
     stitched(g, [24, 18], 6, "#D98AA5", () => roundRect(g, 170, 270, 560, 620, 40, "rgba(255,253,250,.75)"))
     drawSticker(g, "corazon", 450, 500, 210, -0.08)
-    fitText(g, first ? "Aquí va la primera" : "Aquí va la próxima", 450, 730, { width: 460, size: 58 })
+    fitText(g, invite(first), 450, 730, { width: 460, size: 58 })
   },
 
   end(g) {
@@ -92,8 +94,9 @@ export function drawPage(g: Ctx, page: Page, index: number, context: PageContext
 }
 
 /** Cambia solo cuando la página se vería distinta: evita volver a pintarla sin motivo. */
-export function fingerprint(page: Page, { title, subtitle, imageOf, hidden }: PageContext): string {
+export function fingerprint(page: Page, { title, subtitle, invite, imageOf, hidden }: PageContext): string {
   if (page.kind === "title") return JSON.stringify([title, subtitle])
+  if (page.kind === "next") return JSON.stringify(["next", invite(page.first)])
   if (page.kind !== "photos") return JSON.stringify(page)
   return JSON.stringify(
     page.photos.map((photo) => [photo.id, photo.caption, photo.frame, photo.sticker, !!imageOf(photo), !!hidden?.has(photo.id)]),

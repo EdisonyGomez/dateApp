@@ -14,7 +14,9 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/contexts/AuthProvider"
 import { toast } from "sonner"
+import { surpriseTexts } from "@/components/dailySurprise/texts"
 import { todayKey } from "@/lib/date"
+import { textsNow } from "@/lib/i18n"
 import { coupleKey, pickForDay } from "@/lib/dailySurprise/select"
 import {
   isPassive,
@@ -52,7 +54,7 @@ export function useDailySurprise() {
 
     if (poolErr) {
       console.error("daily_content error:", poolErr)
-      toast.error("No se pudo cargar la sorpresa del día")
+      toast.error(textsNow(surpriseTexts).loadFailed)
       setStatus("error")
       return
     }
@@ -158,7 +160,7 @@ export function useDailySurprise() {
         .maybeSingle()
       if (error) {
         console.error("complete error:", error)
-        toast.error("No se pudo guardar tu resultado")
+        toast.error(textsNow(surpriseTexts).saveFailed)
         return
       }
       if (data) setState(data as SurpriseState)

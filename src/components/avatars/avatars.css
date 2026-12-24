@@ -98,6 +98,65 @@
   }
 }
 
+/* ───────── la mariposa ───────── */
+
+/* un punto: las alas cuelgan a los lados del doblez */
+.mariposa {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 22;
+  width: 0;
+  height: 0;
+  perspective: 160px;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px #3a1c3a40);
+
+  > svg {
+    position: absolute;
+    overflow: visible;
+  }
+}
+.mariposa-ala {
+  --wing: #ff8fae;
+  bottom: -6px;
+  left: -0.8px;
+  width: 24px;
+  transform-origin: 3% 50%;
+
+  > path {
+    fill: var(--wing);
+    stroke: var(--milk);
+    stroke-width: 9;
+    stroke-linejoin: round;
+    paint-order: stroke;
+
+    + path {
+      fill: #ffe3a6;
+      stroke: none;
+    }
+  }
+}
+.mariposa-ala--izquierda {
+  --wing: #ffa9c1;
+  right: -0.8px;
+  left: auto;
+  transform-origin: 97% 50%;
+}
+.mariposa-antenas {
+  bottom: 19px;
+  left: -10px;
+  width: 20px;
+  fill: var(--ink);
+
+  > path {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 3;
+    stroke-linecap: round;
+  }
+}
+
 /* ───────── retratos ───────── */
 
 .avatar-portrait {

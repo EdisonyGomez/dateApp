@@ -10,10 +10,10 @@ self.addEventListener("push", (event) => {
   try {
     data = event.data ? event.data.json() : {}
   } catch (_e) {
-    data = { title: "Couples Diary", body: event.data ? event.data.text() : "" }
+    data = { title: "M.Y. Diary", body: event.data ? event.data.text() : "" }
   }
 
-  const title = data.title || "Couples Diary"
+  const title = data.title || "M.Y. Diary"
   const options = {
     body: data.body || "",
     icon: data.icon || "/icon-192.png",

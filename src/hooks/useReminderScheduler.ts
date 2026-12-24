@@ -12,7 +12,9 @@
  */
 
 import { useEffect, useRef } from "react"
+import { calendarTexts } from "@/components/calendar/texts"
 import type { Plan } from "@/hooks/useSharedPlans"
+import { textsNow } from "@/lib/i18n"
 
 const WINDOW_MS = 24 * 60 * 60 * 1000
 
@@ -50,7 +52,7 @@ export function useReminderScheduler(
 
       const id = window.setTimeout(() => {
         fired.current.add(key)
-        notify(plan.is_task ? "Task reminder" : "Event reminder", {
+        notify(plan.is_task ? textsNow(calendarTexts).taskReminder : textsNow(calendarTexts).eventReminder, {
           body: `${plan.title} · ${plan.time}`,
           tag: key,
         })

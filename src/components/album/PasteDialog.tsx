@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react"
 import { X } from "lucide-react"
+import { useLanguage, useTexts } from "@/hooks/useLanguage"
 import { preparePhoto } from "@/lib/album/preparePhoto"
 import { BATCH_MAX, CAPTION_MAX } from "@/lib/album/types"
 import type { PhotoDraft } from "@/lib/album/usecases"
-import { pasteLabel, unpastedNotice, unreadableNotice } from "@/lib/album/words"
+import { albumWords } from "@/lib/album/texts"
+import { unpastedNotice } from "@/lib/album/words"
 import { todayKey } from "@/lib/date"
 import { AlbumDialog } from "./AlbumDialog"
+import { albumTexts } from "./texts"
 
 interface Props {
   files: File[]
@@ -19,6 +22,8 @@ type Row = PhotoDraft & { preview: string }
 /** La bandeja: se revisan las fotos elegidas antes de pegarlas. */
 export function PasteDialog({ files, onPaste, onClosed }: Props) {
   const chosen = files.slice(0, BATCH_MAX)
+  const t = useTexts(albumTexts)
+  const language = useLanguage()
   const [rows, setRows] = useState<Row[]>([])
   const [preparing, setPreparing] = useState(true)
   const [unreadable, setUnreadable] = useState<string[]>([])
@@ -66,16 +71,16 @@ export function PasteDialog({ files, onPaste, onClosed }: Props) {
       if (failed.length === 0) return close()
       const keys = new Set(failed.map((draft) => draft.key))
       setRows((current) => current.filter((row) => keys.has(row.key)))
-      setProblem(unpastedNotice(failed.length, rows.length - failed.length))
+      setProblem(unpastedNotice(failed.length, rows.length - failed.length, language))
     } catch (error) {
       console.error("No se pudieron pegar las fotos:", error)
-      setProblem(unpastedNotice(rows.length, 0))
+      setProblem(unpastedNotice(rows.length, 0, language))
     }
     setProgress(null)
   }
 
   return (
-    <AlbumDialog title="Pegar fotos" busy={progress !== null} onClosed={onClosed}>
+    <AlbumDialog title={t.pastePhotos} busy={progress !== null} onClosed={onClosed}>
       {(close) => (
         <form
           className="album-dialog__body"
@@ -87,32 +92,32 @@ export function PasteDialog({ files, onPaste, onClosed }: Props) {
           <div className="album-tray">
             {files.length > BATCH_MAX && (
               <p className="album-note">
-                Se pegan hasta {BATCH_MAX} fotos por vez: aquí están las primeras {BATCH_MAX}.
+                {t.batchLimit(BATCH_MAX)}
               </p>
             )}
             {unreadable.length > 0 && (
               <p className="album-note" role="alert">
-                {unreadableNotice(unreadable)}
+                {albumWords[language].unreadable(unreadable)}
               </p>
             )}
             <ul>
               {rows.map((row, index) => (
                 <li key={row.key} className="album-row">
-                  <img src={row.preview} alt={`Foto ${index + 1}`} />
+                  <img src={row.preview} alt={t.photo(index + 1)} />
                   <label className="album-field">
-                    Texto
+                    {t.caption}
                     <input
                       type="text"
                       value={row.caption}
                       maxLength={CAPTION_MAX}
-                      placeholder="Opcional"
+                      placeholder={t.optional}
                       autoComplete="off"
                       disabled={progress !== null}
                       onChange={(event) => change(row.key, { caption: event.target.value })}
                     />
                   </label>
                   <label className="album-field">
-                    Fecha
+                    {t.date}
                     <input
                       type="date"
                       required
@@ -125,7 +130,7 @@ export function PasteDialog({ files, onPaste, onClosed }: Props) {
                   <button
                     type="button"
                     className="album-round album-round--small"
-                    aria-label={`No pegar la foto ${index + 1}`}
+                    aria-label={t.skipPhoto(index + 1)}
                     disabled={progress !== null}
                     onClick={() => setRows((current) => current.filter(({ key }) => key !== row.key))}
                   >
@@ -135,13 +140,13 @@ export function PasteDialog({ files, onPaste, onClosed }: Props) {
               ))}
               {preparing && Array.from({ length: Math.max(0, waiting) }, (_, i) => <li key={i} className="album-row album-row--waiting" aria-hidden />)}
             </ul>
-            {!preparing && rows.length === 0 && <p className="album-note">No queda ninguna foto por pegar.</p>}
+            {!preparing && rows.length === 0 && <p className="album-note">{t.nothingLeft}</p>}
           </div>
           <footer className="album-dialog__end">
             {problem && <p role="alert">{problem}</p>}
-            {progress && <progress value={progress.done} max={progress.total} aria-label="Fotos subidas" />}
+            {progress && <progress value={progress.done} max={progress.total} aria-label={t.uploaded} />}
             <button type="submit" className="album-cta" disabled={preparing || progress !== null || rows.length === 0}>
-              {progress ? `Pegando ${Math.min(progress.done + 1, progress.total)} de ${progress.total}…` : preparing ? "Preparando las fotos…" : pasteLabel(rows.length)}
+              {progress ? t.pasting(Math.min(progress.done + 1, progress.total), progress.total) : preparing ? t.preparingPhotos : albumWords[language].paste(rows.length)}
             </button>
           </footer>
         </form>

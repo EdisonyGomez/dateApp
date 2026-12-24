@@ -12,6 +12,10 @@ import { GameService } from "@/lib/GameService"
 import { useAuth } from "@/contexts/AuthProvider"
 import { toast } from "sonner"
 import { Heart, Sparkles, Save, X } from "lucide-react"
+import { useTexts } from "@/hooks/useLanguage"
+import { gameTexts } from "./texts"
+
+const CATEGORIES = Object.keys(categoryEmojis) as GameQuestion["category"][]
 
 interface QuestionFormModalProps {
   isOpen: boolean
@@ -20,18 +24,11 @@ interface QuestionFormModalProps {
 }
 
 export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({ isOpen, onClose, onQuestionCreated }) => {
+  const t = useTexts(gameTexts)
   const { user } = useAuth()
   const [questionText, setQuestionText] = useState("")
   const [selectedCategory, setSelectedCategory] = useState<GameQuestion["category"]>("deep")
   const [submitting, setSubmitting] = useState(false)
-
-  const categories: { value: GameQuestion["category"]; label: string; description: string }[] = [
-    { value: "deep", label: "Profunda", description: "Preguntas que exploran emociones y pensamientos íntimos" },
-    { value: "fun", label: "Divertida", description: "Preguntas ligeras y entretenidas para reír juntos" },
-    { value: "memory", label: "Recuerdo", description: "Preguntas sobre momentos especiales compartidos" },
-    { value: "future", label: "Futuro", description: "Preguntas sobre sueños y planes a futuro" },
-    { value: "intimate", label: "Íntima", description: "Preguntas personales para fortalecer la conexión" },
-  ]
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -53,7 +50,7 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({ isOpen, on
       setSelectedCategory("deep")
       onQuestionCreated?.(savedQuestion)
     } else {
-      toast.error("Error al crear la pregunta. Por favor, inténtalo de nuevo.")
+      toast.error(t.createFailed)
     }
 
     setSubmitting(false)
@@ -83,10 +80,10 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({ isOpen, on
               <Sparkles className="h-4 w-4 text-purple-400 absolute -top-1 -right-1 animate-bounce" />
             </div>
             <DialogTitle className="text-3xl font-extrabold bg-gradient-to-r from-pink-600 to-purple-600 bg-clip-text text-transparent leading-tight">
-              Crear Pregunta Personalizada
+              {t.formTitle}
             </DialogTitle>
             <DialogDescription className="text-base text-gray-600 font-medium mt-2">
-              Crea una pregunta única para fortalecer tu conexión
+              {t.formHint}
             </DialogDescription>
           </div>
         </DialogHeader>
@@ -96,19 +93,19 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({ isOpen, on
           <div className="space-y-3">
             <Label htmlFor="question-text" className="text-gray-700 font-semibold flex items-center gap-2">
               <Heart className="h-4 w-4 text-pink-500" />
-              Tu Pregunta
+              {t.yourQuestion}
             </Label>
             <Textarea
               id="question-text"
               value={questionText}
               onChange={(e) => setQuestionText(e.target.value)}
-              placeholder="Escribe aquí tu pregunta personalizada..."
+              placeholder={t.yourQuestionHint}
               className="input-field-style min-h-[100px] resize-none"
               required
               disabled={submitting}
             />
             <p className="text-xs text-gray-500">
-              Tip: Haz preguntas abiertas que inviten a la reflexión y conversación profunda
+              {t.tip}
             </p>
           </div>
 
@@ -116,36 +113,36 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({ isOpen, on
           <div className="space-y-3">
             <Label className="text-gray-700 font-semibold flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-purple-500" />
-              Categoría
+              {t.category}
             </Label>
             <div className="grid grid-cols-1 gap-3">
-              {categories.map((category) => (
+              {CATEGORIES.map((category) => (
                 <div
-                  key={category.value}
-                  className={`p-3 rounded-lg border-2 cursor-pointer transition-all duration-300 ${selectedCategory === category.value
+                  key={category}
+                  className={`p-3 rounded-lg border-2 cursor-pointer transition-all duration-300 ${selectedCategory === category
                     ? "border-pink-400 bg-pink-50 shadow-md"
                     : "border-gray-200 bg-white hover:border-pink-200 hover:bg-pink-25"
                     }`}
-                  onClick={() => !submitting && setSelectedCategory(category.value)}
+                  onClick={() => !submitting && setSelectedCategory(category)}
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Badge
-                        className={`${selectedCategory === category.value
-                          ? categoryColors[category.value]
+                        className={`${selectedCategory === category
+                          ? categoryColors[category]
                           : "bg-gray-100 text-gray-600"
                           } transition-all duration-300`}
                       >
-                        {categoryEmojis[category.value]} {category.label}
+                        {categoryEmojis[category]} {t.categories[category].name}
                       </Badge>
                     </div>
-                    {selectedCategory === category.value && (
+                    {selectedCategory === category && (
                       <div className="w-4 h-4 rounded-full bg-pink-500 flex items-center justify-center">
                         <div className="w-2 h-2 rounded-full bg-white"></div>
                       </div>
                     )}
                   </div>
-                  <p className="text-xs text-gray-500 mt-1 ml-1">{category.description}</p>
+                  <p className="text-xs text-gray-500 mt-1 ml-1">{t.categories[category].hint}</p>
                 </div>
               ))}
             </div>
@@ -161,7 +158,7 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({ isOpen, on
               className="button-outline-style transition-all duration-300 ease-in-out hover:scale-[1.02] hover:shadow-md bg-transparent"
             >
               <X className="h-4 w-4 mr-2" />
-              Cancelar
+              {t.cancel}
             </Button>
             <Button
               type="submit"
@@ -171,12 +168,12 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({ isOpen, on
               {submitting ? (
                 <>
                   <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                  Creando...
+                  {t.creating}
                 </>
               ) : (
                 <>
                   <Save className="h-4 w-4 mr-2" />
-                  Crear Pregunta
+                  {t.create}
                 </>
               )}
             </Button>

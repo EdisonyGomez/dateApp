@@ -3,6 +3,8 @@ import { useMemo } from "react"
 import { useAuth } from "@/contexts/AuthProvider"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import type { DiaryEntry } from "@/types"
+import { pageTexts } from "@/components/texts"
+import { textsNow } from "@/lib/i18n"
 import { SupabaseService } from "@/lib/SupabaseService"
 
 /**
@@ -74,7 +76,7 @@ export const useDiaryEntries = () => {
           newEntry.userId === user?.id
             ? {
                 id: user!.id,
-                name: user!.user_metadata?.name ?? user!.email ?? "Yo",
+                name: user!.user_metadata?.name ?? user!.email ?? textsNow(pageTexts).me,
                 avatar_url: null,
               }
             : entries.find((e) => e.userId !== user?.id)?.profiles ?? null,

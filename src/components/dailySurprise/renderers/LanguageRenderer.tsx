@@ -3,6 +3,9 @@ import { useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { Button } from "@/components/ui/button"
 import type { RendererProps } from "./shared"
+import { useTexts } from "@/hooks/useLanguage"
+import { LANGUAGE_NAMES } from "@/components/texts"
+import { surpriseTexts } from "../texts"
 
 /** Práctica de idioma: él aprende inglés, ella español. */
 export const LanguageRenderer: React.FC<RendererProps> = ({
@@ -11,6 +14,7 @@ export const LanguageRenderer: React.FC<RendererProps> = ({
   learningLanguage,
   setLearningLanguage,
 }) => {
+  const t = useTexts(surpriseTexts)
   const [revealed, setRevealed] = useState(false)
   if (content.kind !== "language") return null
   const { es, en, example } = content.payload
@@ -20,14 +24,13 @@ export const LanguageRenderer: React.FC<RendererProps> = ({
     return (
       <div className="space-y-4 text-center">
         <div className="text-4xl">🌎</div>
-        <p className="font-semibold text-gray-800">¿Qué idioma estás practicando?</p>
-        <p className="text-sm text-gray-400">What language are you practicing?</p>
+        <p className="font-semibold text-gray-800">{t.practicing}</p>
         <div className="flex justify-center gap-3">
           <Button onClick={() => setLearningLanguage("en")} className="rounded-full bg-blue-500 hover:bg-blue-600">
-            🇺🇸 English
+            🇺🇸 {LANGUAGE_NAMES.en}
           </Button>
           <Button onClick={() => setLearningLanguage("es")} className="rounded-full bg-amber-500 hover:bg-amber-600">
-            🇨🇴 Español
+            🇨🇴 {LANGUAGE_NAMES.es}
           </Button>
         </div>
       </div>
@@ -38,7 +41,6 @@ export const LanguageRenderer: React.FC<RendererProps> = ({
   const learnsEnglish = learningLanguage === "en"
   const prompt = learnsEnglish ? es : en
   const target = learnsEnglish ? en : es
-  const promptLabel = learnsEnglish ? "en inglés" : "en español"
 
   const reveal = () => {
     setRevealed(true)
@@ -48,14 +50,14 @@ export const LanguageRenderer: React.FC<RendererProps> = ({
   return (
     <div className="space-y-4 text-center">
       <div className="text-4xl">🗣️</div>
-      <p className="text-sm text-gray-400">¿Cómo se dice {promptLabel}?</p>
+      <p className="text-sm text-gray-400">{learnsEnglish ? t.howToSayInEnglish : t.howToSayInSpanish}</p>
       <p className="text-2xl font-bold text-gray-800">{prompt}</p>
 
       <AnimatePresence mode="wait">
         {!revealed ? (
           <motion.div key="btn" exit={{ opacity: 0 }}>
             <Button onClick={reveal} className="rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600">
-              Revelar
+              {t.reveal}
             </Button>
           </motion.div>
         ) : (

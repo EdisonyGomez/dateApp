@@ -1,13 +1,15 @@
 import type React from "react"
 import { cn } from "@/lib/utils"
 import { categoryOf, type CategoryId } from "@/lib/calendar/eventCategory"
+import { useTexts } from "@/hooks/useLanguage"
+import { categoryNames } from "@/lib/calendar/texts"
 
 /**
  * ───────────────────────────────────────────────
  *  CategoryBadge / CategoryTag
  * ───────────────────────────────────────────────
  *  Átomos presentacionales para mostrar la categoría de un evento.
- *  La fuente de verdad (color/icono/label) vive en eventCategory.ts.
+ *  La fuente de verdad (color/icono) vive en eventCategory.ts.
  *
  *   - CategoryBadge: cuadradito con el icono (marcador principal).
  *   - CategoryTag:   pill con icono + label (filas de metadatos / leyenda).
@@ -22,6 +24,7 @@ interface BadgeProps {
 /** Icono de la categoría dentro de un cuadrado con su tinte. */
 export const CategoryBadge: React.FC<BadgeProps> = ({ category, size = "md", className }) => {
   const cat = categoryOf(category)
+  const label = useTexts(categoryNames)[cat.id]
   const Icon = cat.icon
   const box = size === "sm" ? "h-6 w-6 rounded-lg" : "h-8 w-8 rounded-xl"
   const glyph = size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"
@@ -29,8 +32,8 @@ export const CategoryBadge: React.FC<BadgeProps> = ({ category, size = "md", cla
     <span
       className={cn("grid shrink-0 place-items-center", box, className)}
       style={{ backgroundColor: cat.soft, color: cat.color }}
-      title={cat.label}
-      aria-label={cat.label}
+      title={label}
+      aria-label={label}
     >
       <Icon className={glyph} />
     </span>
@@ -43,8 +46,9 @@ export const CategoryGlyph: React.FC<{ category: CategoryId; className?: string 
   className,
 }) => {
   const cat = categoryOf(category)
+  const label = useTexts(categoryNames)[cat.id]
   const Icon = cat.icon
-  return <Icon className={className} aria-label={cat.label} />
+  return <Icon className={className} aria-label={label} />
 }
 
 interface TagProps {
@@ -55,6 +59,7 @@ interface TagProps {
 /** Pill compacto icono + label, para filas de metadatos. */
 export const CategoryTag: React.FC<TagProps> = ({ category, className }) => {
   const cat = categoryOf(category)
+  const label = useTexts(categoryNames)[cat.id]
   const Icon = cat.icon
   return (
     <span
@@ -65,7 +70,7 @@ export const CategoryTag: React.FC<TagProps> = ({ category, className }) => {
       style={{ backgroundColor: cat.soft, color: cat.color }}
     >
       <Icon className="h-3 w-3" />
-      {cat.label}
+      {label}
     </span>
   )
 }

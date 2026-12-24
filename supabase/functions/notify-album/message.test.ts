@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest"
-import { albumMessage } from "./message.ts"
+import { albumMessage as messageIn } from "./message.ts"
+
+type News = Parameters<typeof messageIn>[0]
+const albumMessage = (news: Omit<News, "language">) => messageIn({ ...news, language: "es" })
 
 describe("aviso de fotos nuevas", () => {
   it("dice quién pegó, cuántas y en qué álbum", () => {
@@ -9,6 +12,12 @@ describe("aviso de fotos nuevas", () => {
 
   it("si el perfil no tiene nombre sigue sonando natural", () => {
     expect(albumMessage({ author: " ", album: "Juntitos", count: 2 }).title).toBe("Tu pareja pegó 2 fotos en Juntitos")
+  })
+
+  it("llega en el idioma de quien lo recibe", () => {
+    const inEnglish = (author: string, count: number) => messageIn({ author, album: "Juntitos", count, language: "en" }).title
+    expect(inEnglish("Ana", 3)).toBe("Ana added 3 photos to Juntitos")
+    expect(inEnglish("", 1)).toBe("Your partner added a photo to Juntitos")
   })
 
   it("al tocarlo abre el álbum, y un aviso nuevo reemplaza al anterior", () => {

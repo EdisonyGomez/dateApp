@@ -3,6 +3,8 @@ import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { motion } from "framer-motion"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { useTexts } from "@/hooks/useLanguage"
+import { readerTexts } from "./texts"
 
 interface HandwritingBookModalProps {
   image: string
@@ -151,6 +153,7 @@ function FlexibleImageSheet({
 }
 
 export const HandwritingBookModal: React.FC<HandwritingBookModalProps> = ({ image, isOpen, onClose }) => {
+  const t = useTexts(readerTexts)
   const [page, setPage] = useState(0)
   const [totalPages, setTotalPages] = useState(1)
   const [flip, setFlip] = useState<null | { dir: "next" | "prev"; from: number; to: number }>(null)
@@ -201,7 +204,7 @@ export const HandwritingBookModal: React.FC<HandwritingBookModalProps> = ({ imag
               style={{ perspective: 2000 }}
             >
               {single ? (
-                <img src={image} alt="Handwriting" className="h-full w-full object-contain" />
+                <img src={image} alt={t.handwriting} className="h-full w-full object-contain" />
               ) : (
                 <>
                   {/* Página base (destino durante el giro) */}
@@ -227,7 +230,7 @@ export const HandwritingBookModal: React.FC<HandwritingBookModalProps> = ({ imag
               disabled={page === 0 || !!flip}
               className="flex items-center gap-1 rounded-full border border-neutral-300 bg-white/90 px-4 py-2 text-sm font-medium shadow transition hover:bg-white active:scale-95 disabled:opacity-40"
             >
-              <ChevronLeft className="h-4 w-4" /> Prev
+              <ChevronLeft className="h-4 w-4" /> {t.previous}
             </button>
             <span className="text-xs font-medium text-neutral-500">
               {single ? "" : `${page + 1} / ${totalPages}`}
@@ -237,7 +240,7 @@ export const HandwritingBookModal: React.FC<HandwritingBookModalProps> = ({ imag
               disabled={page >= totalPages - 1 || !!flip}
               className="flex items-center gap-1 rounded-full border border-neutral-300 bg-white/90 px-4 py-2 text-sm font-medium shadow transition hover:bg-white active:scale-95 disabled:opacity-40"
             >
-              Next <ChevronRight className="h-4 w-4" />
+              {t.next} <ChevronRight className="h-4 w-4" />
             </button>
           </div>
         </motion.div>

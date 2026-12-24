@@ -1,6 +1,7 @@
 // src/components/HeartParticles.tsx
 import React from 'react'
 import { motion } from 'framer-motion'
+import { useDeviceTier } from '@/lib/useDeviceTier'
 
 const generateHearts = (count: number) => {
   return Array.from({ length: count }, (_, i) => {
@@ -26,6 +27,7 @@ const generateHearts = (count: number) => {
 }
 
 export const HeartParticles: React.FC = () => {
+  if (useDeviceTier() === 'reduced') return null
   return (
     <div className="absolute inset-0 overflow-hidden pointer-events-none z-10">
       {generateHearts(12)}

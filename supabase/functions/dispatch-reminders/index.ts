@@ -15,18 +15,14 @@
  */
 
 import { createClient } from "npm:@supabase/supabase-js@2"
-import webpush from "npm:web-push@3.6.7"
 import { rrulestr } from "npm:rrule@2.8.1"
+import { languageOf } from "../_shared/language.ts"
+import { pushToUser } from "../_shared/push.ts"
+import { reminderMessage, type DuePlan } from "./message.ts"
 
 const supabase = createClient(
   Deno.env.get("SUPABASE_URL")!,
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-)
-
-webpush.setVapidDetails(
-  Deno.env.get("VAPID_SUBJECT") ?? "mailto:example@example.com",
-  Deno.env.get("VAPID_PUBLIC_KEY")!,
-  Deno.env.get("VAPID_PRIVATE_KEY")!,
 )
 
 const DEFAULT_MINUTES = 9 * 60 // all-day / sin hora → 9am local
@@ -67,13 +63,8 @@ const nowInTz = (tz: string): { dateKey: string; minutes: number } => {
   return { dateKey: `${g("year")}-${g("month")}-${g("day")}`, minutes: hour * 60 + Number(g("minute")) }
 }
 
-interface Plan {
-  id: string
-  title: string
-  is_task: boolean
+interface Plan extends DuePlan {
   date: string
-  time: string | null
-  all_day: boolean
   rrule: string | null
   reminder_minutes: number | null
   created_by: string
@@ -155,38 +146,14 @@ Deno.serve(async () => {
           ? [plan.created_by]
           : [plan.created_by, creator?.partner_id].filter(Boolean) as string[]
 
-        const { data: subs } = await supabase
-          .from("push_subscriptions")
-          .select("subscription")
-          .in("user_id", recipients)
-
-        if (!subs || subs.length === 0) continue
-
-        const timeLabel = plan.all_day ? "" : plan.time ?? ""
-        const payload = JSON.stringify({
-          title: `⏰ ${plan.title}`,
-          body: plan.is_task
-            ? "Time for your task"
-            : `Reminder${timeLabel ? ` · ${timeLabel}` : ""}`,
-          tag: `rem-${plan.id}-${occ.date}`,
-          url: "/",
-          actions: plan.is_task ? [{ action: "complete", title: "✓ Done" }] : [],
-          data: { plan_id: plan.id, date: occ.date, is_task: plan.is_task },
-        })
-
         await Promise.all(
-          subs.map(async (row) => {
+          recipients.map(async (id) => {
             try {
-              await webpush.sendNotification(row.subscription, payload)
-              sent++
+              // a cada quien en su idioma
+              sent += await pushToUser(supabase, id, reminderMessage(plan, occ.date, await languageOf(supabase, id)))
             } catch (err) {
-              const status = (err as { statusCode?: number }).statusCode
-              if (status === 410 || status === 404) {
-                await supabase
-                  .from("push_subscriptions")
-                  .delete()
-                  .eq("endpoint", (row.subscription as { endpoint: string }).endpoint)
-              }
+              // que falle uno no deja sin recordatorio a los demás
+              console.error("reminder failed:", plan.id, err)
             }
           }),
         )

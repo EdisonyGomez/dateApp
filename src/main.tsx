@@ -3,7 +3,13 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { languageSetting } from './lib/i18n'
 import './index.css'
+
+// el lector de pantalla y el traductor del navegador se guían por esto
+const declareLanguage = () => (document.documentElement.lang = languageSetting.get())
+declareLanguage()
+languageSetting.subscribe(declareLanguage)
 
 const queryClient = new QueryClient({
   defaultOptions: {

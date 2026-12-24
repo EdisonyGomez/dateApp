@@ -10,6 +10,9 @@ import {
 import { Camera } from 'lucide-react'
 import { toast } from 'sonner'
 import { SupabaseService } from '@/lib/SupabaseService'
+import { useTexts } from '@/hooks/useLanguage'
+import { textsNow } from '@/lib/i18n'
+import { cameraTexts } from './texts'
 
 interface PhotoCaptureProps {
   userId: string
@@ -25,6 +28,7 @@ export const PhotoCapture: React.FC<PhotoCaptureProps> = ({
   isOpen,
   onClose
 }) => {
+  const t = useTexts(cameraTexts)
   /* ─────────────────── refs ─────────────────── */
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -38,7 +42,7 @@ export const PhotoCapture: React.FC<PhotoCaptureProps> = ({
   /* ────────────────── cámara ─────────────────── */
   const startCamera = useCallback(async () => {
     if (!navigator.mediaDevices?.getUserMedia) {
-      toast.error('Tu navegador no permite acceder a la cámara.')
+      toast.error(textsNow(cameraTexts).unsupported)
       return
     }
     try {
@@ -59,7 +63,7 @@ export const PhotoCapture: React.FC<PhotoCaptureProps> = ({
       }
     } catch (err) {
       console.error('Camera error:', err)
-      toast.error('No se pudo acceder a la cámara. Verifica los permisos.')
+      toast.error(textsNow(cameraTexts).denied)
     }
   }, [])
 
@@ -77,13 +81,13 @@ export const PhotoCapture: React.FC<PhotoCaptureProps> = ({
     const canvas = canvasRef.current
     
     if (!video || !canvas || !isStreaming) {
-      toast.error('La cámara no está lista.')
+      toast.error(textsNow(cameraTexts).notReady)
       return
     }
 
     // Verificar que el video tenga dimensiones
     if (video.videoWidth === 0 || video.videoHeight === 0) {
-      toast.error('La cámara aún está cargando. Espera un momento.')
+      toast.error(textsNow(cameraTexts).stillLoading)
       return
     }
 
@@ -93,7 +97,7 @@ export const PhotoCapture: React.FC<PhotoCaptureProps> = ({
 
     const ctx = canvas.getContext('2d')
     if (!ctx) {
-      toast.error('Error accediendo al canvas.')
+      toast.error(textsNow(cameraTexts).captureFailed)
       return
     }
 
@@ -103,7 +107,7 @@ export const PhotoCapture: React.FC<PhotoCaptureProps> = ({
     // Convertir a blob y crear preview
     canvas.toBlob(blob => {
       if (!blob) {
-        toast.error('No se pudo capturar la imagen.')
+        toast.error(textsNow(cameraTexts).captureFailed)
         return
       }
 
@@ -122,7 +126,7 @@ export const PhotoCapture: React.FC<PhotoCaptureProps> = ({
   /* ───────────── confirmación (subida) ─────────────── */
   const confirmPhoto = useCallback(async () => {
     if (!capturedFile) {
-      toast.error('No photo to upload')
+      toast.error(textsNow(cameraTexts).captureFailed)
       return
     }
     
@@ -130,11 +134,11 @@ export const PhotoCapture: React.FC<PhotoCaptureProps> = ({
     try {
       const photoPath = await SupabaseService.uploadPhoto(capturedFile, userId)
       onPhotoCapture(photoPath)
-      toast.success('Photo added successfully!')
+      toast.success(textsNow(cameraTexts).added)
       resetState()
       onClose()
     } catch (err) {
-      toast.error('Upload failed')
+      toast.error(textsNow(cameraTexts).uploadFailed)
       console.error('Upload error:', err)
     } finally {
       setIsUploading(false)
@@ -190,7 +194,7 @@ export const PhotoCapture: React.FC<PhotoCaptureProps> = ({
         <DialogHeader>
           <DialogTitle className="flex items-center">
             <Camera className="h-5 w-5 mr-2" />
-            Capture Today's Photo
+            {t.title}
           </DialogTitle>
         </DialogHeader>
 
@@ -216,19 +220,19 @@ export const PhotoCapture: React.FC<PhotoCaptureProps> = ({
                       className="bg-red-500 hover:bg-red-600"
                     >
                       <Camera className="h-4 w-4 mr-2" />
-                      Capture
+                      {t.capture}
                     </Button>
                     <Button variant="outline" onClick={handleClose}>
-                      Cancel
+                      {t.cancel}
                     </Button>
                   </div>
                 </div>
               ) : (
                 <div className="rounded-lg border border-dashed p-8 text-center">
                   <Camera className="mx-auto mb-4 h-12 w-12 text-gray-400" />
-                  <p className="text-sm text-gray-600">Preparando la cámara...</p>
+                  <p className="text-sm text-gray-600">{t.preparing}</p>
                   <Button onClick={() => void startCamera()} className="mt-4">
-                    <Camera className="mr-2 h-4 w-4" /> Reintentar cámara
+                    <Camera className="mr-2 h-4 w-4" /> {t.retryCamera}
                   </Button>
                 </div>
               )}
@@ -238,7 +242,7 @@ export const PhotoCapture: React.FC<PhotoCaptureProps> = ({
             <div className="space-y-4">
               <img
                 src={previewUrl}
-                alt="Preview"
+                alt={t.preview}
                 className="w-full rounded-lg max-h-96 object-cover"
               />
               <div className="flex space-x-2">
@@ -247,14 +251,14 @@ export const PhotoCapture: React.FC<PhotoCaptureProps> = ({
                   className="flex-1"
                   disabled={isUploading}
                 >
-                  {isUploading ? 'Uploading...' : 'Use This Photo'}
+                  {isUploading ? t.uploading : t.use}
                 </Button>
                 <Button 
                   variant="outline" 
                   onClick={retakePhoto}
                   disabled={isUploading}
                 >
-                  Retake
+                  {t.retake}
                 </Button>
               </div>
             </div>

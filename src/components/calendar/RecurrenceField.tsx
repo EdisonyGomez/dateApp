@@ -16,6 +16,10 @@ import {
   type RecurrencePreset,
   type RecurrenceUnit,
 } from "@/lib/calendar/recurrence"
+import { useLanguage, useTexts } from "@/hooks/useLanguage"
+import { recurrenceWords } from "@/lib/calendar/texts"
+import { weekdayNames } from "@/lib/date"
+import { calendarTexts } from "./texts"
 
 interface RecurrenceFieldProps {
   startKey: string
@@ -23,24 +27,9 @@ interface RecurrenceFieldProps {
   onChange: (config: RecurrenceConfig) => void
 }
 
-const PRESETS: { value: RecurrencePreset; label: string }[] = [
-  { value: "none", label: "Doesn't repeat" },
-  { value: "daily", label: "Every day" },
-  { value: "weekly", label: "Every week" },
-  { value: "monthly", label: "Every month" },
-  { value: "yearly", label: "Every year" },
-  { value: "weekdays", label: "Every weekday (Mon–Fri)" },
-  { value: "custom", label: "Custom…" },
-]
+const PRESETS: RecurrencePreset[] = ["none", "daily", "weekly", "monthly", "yearly", "weekdays", "custom"]
 
-const UNITS: { value: RecurrenceUnit; label: string }[] = [
-  { value: "day", label: "days" },
-  { value: "week", label: "weeks" },
-  { value: "month", label: "months" },
-  { value: "year", label: "years" },
-]
-
-const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"] // JS getDay 0..6 (Sun..Sat)
+const UNITS: RecurrenceUnit[] = ["day", "week", "month", "year"]
 
 /**
  * Selector de recurrencia estilo Google: presets + panel "Personalizar"
@@ -51,6 +40,21 @@ export const RecurrenceField: React.FC<RecurrenceFieldProps> = ({
   value,
   onChange,
 }) => {
+  const t = useTexts(calendarTexts)
+  const words = useTexts(recurrenceWords)
+  const language = useLanguage()
+  const letters = weekdayNames(language, "narrow")
+  const days = weekdayNames(language, "long")
+  const presets: Record<RecurrencePreset, string> = {
+    none: words.never,
+    daily: words.daily,
+    weekly: t.repeatWeekly,
+    monthly: words.monthly,
+    yearly: words.yearly,
+    weekdays: words.weekdays,
+    custom: t.repeatCustom,
+  }
+
   const set = (patch: Partial<RecurrenceConfig>) => onChange({ ...value, ...patch })
   const setEnd = (patch: Partial<RecurrenceConfig["end"]>) =>
     onChange({ ...value, end: { ...value.end, ...patch } })
@@ -66,7 +70,7 @@ export const RecurrenceField: React.FC<RecurrenceFieldProps> = ({
     <div className="space-y-3">
       <label className="flex items-center gap-1.5 text-sm font-semibold text-gray-700">
         <Repeat className="h-4 w-4 text-rose-500" />
-        Repeat
+        {t.repeat}
       </label>
 
       <Select
@@ -78,8 +82,8 @@ export const RecurrenceField: React.FC<RecurrenceFieldProps> = ({
         </SelectTrigger>
         <SelectContent>
           {PRESETS.map((p) => (
-            <SelectItem key={p.value} value={p.value}>
-              {p.label}
+            <SelectItem key={p} value={p}>
+              {presets[p]}
             </SelectItem>
           ))}
         </SelectContent>
@@ -97,7 +101,7 @@ export const RecurrenceField: React.FC<RecurrenceFieldProps> = ({
             <div className="space-y-4 rounded-2xl border border-pink-200 bg-gradient-to-br from-rose-50/80 to-fuchsia-50/60 p-4">
               {/* Repetir cada N unidad */}
               <div className="flex items-center gap-2">
-                <span className="text-sm text-gray-600">Repeat every</span>
+                <span className="text-sm text-gray-600">{t.repeatEvery}</span>
                 <Input
                   type="number"
                   min={1}
@@ -114,8 +118,8 @@ export const RecurrenceField: React.FC<RecurrenceFieldProps> = ({
                   </SelectTrigger>
                   <SelectContent>
                     {UNITS.map((u) => (
-                      <SelectItem key={u.value} value={u.value}>
-                        {u.label}
+                      <SelectItem key={u} value={u}>
+                        {t.units[u]}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -130,13 +134,15 @@ export const RecurrenceField: React.FC<RecurrenceFieldProps> = ({
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                   >
-                    <p className="mb-1.5 text-sm text-gray-600">Repeat on</p>
+                    <p className="mb-1.5 text-sm text-gray-600">{t.repeatOn}</p>
                     <div className="flex gap-1.5">
-                      {WEEKDAYS.map((label, d) => (
+                      {letters.map((letter, d) => (
                         <button
                           key={d}
                           type="button"
                           onClick={() => toggleWeekday(d)}
+                          aria-pressed={value.weekdays.includes(d)}
+                          aria-label={days[d]}
                           className={cn(
                             "grid h-8 w-8 place-items-center rounded-full text-xs font-semibold transition",
                             value.weekdays.includes(d)
@@ -144,7 +150,7 @@ export const RecurrenceField: React.FC<RecurrenceFieldProps> = ({
                               : "bg-white text-gray-500 hover:bg-rose-100",
                           )}
                         >
-                          {label}
+                          {letter.toUpperCase()}
                         </button>
                       ))}
                     </div>
@@ -154,7 +160,7 @@ export const RecurrenceField: React.FC<RecurrenceFieldProps> = ({
 
               {/* End condition */}
               <div>
-                <p className="mb-1.5 text-sm text-gray-600">Ends</p>
+                <p className="mb-1.5 text-sm text-gray-600">{t.ends}</p>
                 <div className="space-y-2">
                   {(["never", "onDate", "after"] as const).map((mode) => (
                     <label key={mode} className="flex items-center gap-2 text-sm">
@@ -165,10 +171,10 @@ export const RecurrenceField: React.FC<RecurrenceFieldProps> = ({
                         onChange={() => setEnd({ mode })}
                         className="accent-rose-500"
                       />
-                      {mode === "never" && <span>Never</span>}
+                      {mode === "never" && <span>{t.endsNever}</span>}
                       {mode === "onDate" && (
                         <span className="flex items-center gap-2">
-                          On
+                          {t.endsOn}
                           <Input
                             type="date"
                             value={value.end.date}
@@ -180,7 +186,7 @@ export const RecurrenceField: React.FC<RecurrenceFieldProps> = ({
                       )}
                       {mode === "after" && (
                         <span className="flex items-center gap-2">
-                          After
+                          {t.endsAfter}
                           <Input
                             type="number"
                             min={1}
@@ -190,7 +196,7 @@ export const RecurrenceField: React.FC<RecurrenceFieldProps> = ({
                             }
                             className="h-8 w-16 rounded-lg border-pink-200 text-center"
                           />
-                          times
+                          {t.endsTimes}
                         </span>
                       )}
                     </label>
@@ -203,7 +209,7 @@ export const RecurrenceField: React.FC<RecurrenceFieldProps> = ({
       </AnimatePresence>
 
       {value.preset !== "none" && (
-        <p className="text-xs text-rose-500">🔁 {describeRecurrence(value, startKey)}</p>
+        <p className="text-xs text-rose-500">🔁 {describeRecurrence(value, startKey, language)}</p>
       )}
     </div>
   )

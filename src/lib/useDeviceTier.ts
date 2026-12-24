@@ -5,12 +5,14 @@
  *  Única fuente de verdad para decidir qué capas visuales corren.
  *  El "wow" no puede romper el mobile: siempre hay degradación.
  *
- *   - 'reduced': el usuario pidió menos movimiento → sin 3D ni scrub.
+ *   - 'reduced': se pidió menos movimiento, en el equipo o en el menú → sin 3D ni scrub.
  *   - 'lite':    dispositivo modesto → reveals sí, WebGL no.
  *   - 'full':    todo (iPhone/Android modernos incluidos).
  */
 
 import { useEffect, useState } from "react"
+import { useSetting } from "@/hooks/useLanguage"
+import { motionSetting } from "./motionSetting"
 
 export type DeviceTier = "full" | "lite" | "reduced"
 
@@ -35,5 +37,5 @@ export function useDeviceTier(): DeviceTier {
     return () => mq.removeEventListener("change", onChange)
   }, [])
 
-  return tier
+  return useSetting(motionSetting) === "off" ? "reduced" : tier
 }

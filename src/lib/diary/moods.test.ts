@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { MOVES } from "@/lib/avatars/engine/moves"
+import { LANGUAGES } from "@/lib/i18n"
 import { COMMON_MOODS, WRITABLE_MOODS, feelingOf, moodLabel, moodsIn, writableMoods } from "./moods"
 
 /** copia de diary_entries_mood_check: lo que la base deja guardar */
@@ -67,15 +68,22 @@ const ALLOWED_IN_DATABASE = [
 
 describe("ánimos del diario", () => {
   it.each(ALLOWED_IN_DATABASE)("“%s” tiene nombre y el avatar sabe actuarlo", (mood) => {
-    expect(moodLabel(mood)).not.toBe(mood)
-    expect(moodLabel(mood)).toMatch(/^\p{Lu}/u)
+    for (const language of LANGUAGES) {
+      expect(moodLabel(mood, language)).not.toBe(mood)
+      expect(moodLabel(mood, language)).toMatch(/^\p{Lu}/u)
+    }
     expect(MOVES).toHaveProperty(feelingOf(mood))
     expect(MOVES[feelingOf(mood)].face).toBeTruthy()
   })
 
+  it("cada idioma usa sus propias palabras", () => {
+    expect(moodLabel("enamorado", "es")).toBe("Con mariposas")
+    expect(moodLabel("enamorado", "en")).toBe("Butterflies")
+  })
+
   it("un ánimo que no conoce no rompe nada", () => {
     expect(feelingOf("raro_nuevo")).toBe("neutral")
-    expect(moodLabel("raro_nuevo")).toBe("Raro nuevo")
+    expect(moodLabel("raro_nuevo", "en")).toBe("Raro nuevo")
   })
 
   it("al escribir solo se ofrece lo que la base acepta, sin repetir", () => {

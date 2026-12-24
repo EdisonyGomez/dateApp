@@ -53,6 +53,8 @@ export interface AuthContextType {
 }
 
 export interface Profile {
+  /** el de la app y los avisos; null = nunca se ha elegido, y falta si la base aún no lo guarda */
+  language?: string | null;
   dream_destinations: any[];
   relationship_milestones: any[];
   pet_names: any[];

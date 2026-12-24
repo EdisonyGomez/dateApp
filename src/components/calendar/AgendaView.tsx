@@ -3,16 +3,10 @@ import { Calendar, Clock, MapPin, Bell, ListTodo, Repeat } from "lucide-react"
 import { formatKey, todayKey } from "@/lib/date"
 import type { Occurrence } from "@/lib/calendar/recurrence"
 import { CategoryTag } from "./CategoryBadge"
+import { useLanguage, useTexts } from "@/hooks/useLanguage"
+import { calendarTexts } from "./texts"
 
 const DEFAULT_COLOR = "#f43f5e"
-
-const REMINDER_TEXT: Record<number, string> = {
-  0: "At time",
-  10: "10 min before",
-  30: "30 min before",
-  60: "1 hour before",
-  1440: "1 day before",
-}
 
 interface AgendaViewProps {
   occurrences: Occurrence[]
@@ -21,11 +15,14 @@ interface AgendaViewProps {
 
 /** Vista de agenda: ocurrencias cronológicas agrupadas por día. */
 export const AgendaView: React.FC<AgendaViewProps> = ({ occurrences, onSelectPlan }) => {
+  const t = useTexts(calendarTexts)
+  const language = useLanguage()
+
   if (occurrences.length === 0) {
     return (
       <div className="py-16 text-center text-gray-500">
         <Calendar className="mx-auto mb-3 h-12 w-12 text-pink-300" />
-        <p>Nothing scheduled ahead. Add a plan or a task!</p>
+        <p>{t.nothingAhead}</p>
       </div>
     )
   }
@@ -47,10 +44,10 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ occurrences, onSelectPla
           {/* columna de fecha */}
           <div className="w-16 shrink-0 text-right">
             <div className={`font-quick text-2xl font-bold ${group.key === today ? "text-rose-500" : "text-gray-700"}`}>
-              {formatKey(group.key, { day: "numeric" })}
+              {formatKey(group.key, { day: "numeric" }, language)}
             </div>
-            <div className="text-xs uppercase text-gray-400">{formatKey(group.key, { weekday: "short" })}</div>
-            <div className="text-xs text-gray-400">{formatKey(group.key, { month: "short" })}</div>
+            <div className="text-xs uppercase text-gray-400">{formatKey(group.key, { weekday: "short" }, language)}</div>
+            <div className="text-xs text-gray-400">{formatKey(group.key, { month: "short" }, language)}</div>
           </div>
 
           {/* eventos del día */}
@@ -76,7 +73,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ occurrences, onSelectPla
                       <CategoryTag category={p.category} />
                       <span className="flex items-center gap-1">
                         <Clock className="h-3 w-3" />
-                        {p.all_day ? "All day" : p.time || "No time"}
+                        {p.all_day ? t.allDay : p.time || t.noTime}
                         {p.end_time ? ` – ${p.end_time}` : ""}
                       </span>
                       {p.location && (
@@ -88,7 +85,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ occurrences, onSelectPla
                       {p.reminder_minutes !== null && (
                         <span className="flex items-center gap-1 text-amber-600">
                           <Bell className="h-3 w-3" />
-                          {REMINDER_TEXT[p.reminder_minutes] ?? `${p.reminder_minutes} min before`}
+                          {t.reminder(p.reminder_minutes)}
                         </span>
                       )}
                     </div>

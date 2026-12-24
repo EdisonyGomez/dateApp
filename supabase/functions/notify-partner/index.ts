@@ -14,32 +14,19 @@
  */
 
 import { createClient } from "npm:@supabase/supabase-js@2"
-import webpush from "npm:web-push@3.6.7"
-
-interface PlanRecord {
-  id: string
-  title: string
-  is_task: boolean
-  created_by: string
-  all_day: boolean
-  time: string | null
-}
+import { languageOf } from "../_shared/language.ts"
+import { pushToUser } from "../_shared/push.ts"
+import { planMessage, type NewPlan } from "./message.ts"
 
 interface WebhookPayload {
   type: "INSERT" | "UPDATE" | "DELETE"
   table: string
-  record: PlanRecord
+  record: NewPlan & { created_by: string }
 }
 
 const supabase = createClient(
   Deno.env.get("SUPABASE_URL")!,
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-)
-
-webpush.setVapidDetails(
-  Deno.env.get("VAPID_SUBJECT") ?? "mailto:example@example.com",
-  Deno.env.get("VAPID_PUBLIC_KEY")!,
-  Deno.env.get("VAPID_PRIVATE_KEY")!,
 )
 
 Deno.serve(async (req) => {
@@ -59,40 +46,9 @@ Deno.serve(async (req) => {
     const partnerId = author?.partner_id
     if (!partnerId) return new Response("no partner", { status: 200 })
 
-    // 2) suscripciones push de la pareja
-    const { data: subs } = await supabase
-      .from("push_subscriptions")
-      .select("subscription")
-      .eq("user_id", partnerId)
-
-    if (!subs || subs.length === 0) return new Response("no subscriptions", { status: 200 })
-
-    const authorName = author?.name ?? "Your partner"
-    const kind = plan.is_task ? "task" : "plan"
-    const when = plan.all_day ? "All day" : plan.time ?? ""
-    const notification = JSON.stringify({
-      title: `${authorName} added a ${kind} 💕`,
-      body: `${plan.title}${when ? ` · ${when}` : ""}`,
-      url: "/",
-      tag: `plan-${plan.id}`,
-    })
-
-    // 3) enviar; limpiar suscripciones muertas (410/404)
-    await Promise.all(
-      subs.map(async (row) => {
-        try {
-          await webpush.sendNotification(row.subscription, notification)
-        } catch (err) {
-          const status = (err as { statusCode?: number }).statusCode
-          if (status === 410 || status === 404) {
-            await supabase
-              .from("push_subscriptions")
-              .delete()
-              .eq("endpoint", (row.subscription as { endpoint: string }).endpoint)
-          }
-        }
-      }),
-    )
+    // 2) avisarle en su idioma
+    const language = await languageOf(supabase, partnerId)
+    await pushToUser(supabase, partnerId, planMessage({ author: author.name ?? "", plan, language }))
 
     return new Response("sent", { status: 200 })
   } catch (err) {

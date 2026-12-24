@@ -40,7 +40,11 @@ import { useGoogleCalendar } from "@/hooks/useGoogleCalendar"
 import { GoogleIcon } from "@/components/icons/GoogleIcon"
 import { useWeather } from "@/hooks/useWeather"
 import { WeatherFX } from "@/components/calendar/WeatherFX"
-import { toDateKey, todayKey, formatKey, addDays, keyFromDate } from "@/lib/date"
+import { useLanguage, useTexts } from "@/hooks/useLanguage"
+import { calendarTexts } from "@/components/calendar/texts"
+import { textsNow, type Language } from "@/lib/i18n"
+import { holidayTexts } from "@/lib/calendar/texts"
+import { toDateKey, todayKey, formatKey, addDays, keyFromDate, weekdayNames } from "@/lib/date"
 import { occurrencesByDay, upcomingOccurrences, type Occurrence } from "@/lib/calendar/recurrence"
 import { holidaysByDateKey, type Holiday } from "@/lib/calendar/holidays"
 import { PlanForm } from "@/components/calendar/PlanForm"
@@ -56,35 +60,14 @@ import { AmbientCanvas } from "@/components/calendar/AmbientCanvas"
 import { motion, AnimatePresence, MotionConfig } from "framer-motion"
 
 type View = "month" | "week" | "day" | "agenda"
-const VIEWS: { id: View; label: string }[] = [
-  { id: "month", label: "Month" },
-  { id: "week", label: "Week" },
-  { id: "day", label: "Day" },
-  { id: "agenda", label: "Agenda" },
-]
+const VIEWS: View[] = ["month", "week", "day", "agenda"]
 
-const REMINDER_TEXT: Record<number, string> = {
-  0: "At time of event",
-  10: "10 min before",
-  30: "30 min before",
-  60: "1 hour before",
-  1440: "1 day before",
-}
-const reminderLabel = (m: number) => REMINDER_TEXT[m] ?? `${m} min before`
-
-const COUNTRY_NAME: Record<Holiday["country"], string> = {
-  CO: "Colombia",
-  US: "United States",
-}
-
-const rangeLabel = (start: string, end: string | null): string => {
+const rangeLabel = (start: string, end: string | null, language: Language): string => {
   const s = toDateKey(start)
   const e = end ? toDateKey(end) : s
-  if (e === s) return formatKey(s, { day: "numeric", month: "short", year: "numeric" })
-  return `${formatKey(s, { day: "numeric", month: "short" })} – ${formatKey(e, { day: "numeric", month: "short", year: "numeric" })}`
+  const last = formatKey(e, { day: "numeric", month: "short", year: "numeric" }, language)
+  return e === s ? last : `${formatKey(s, { day: "numeric", month: "short" }, language)} – ${last}`
 }
-
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
 /** Slide direccional del grid al cambiar de mes (custom = dirección de navegación). */
 const monthVariants = {
@@ -93,8 +76,9 @@ const monthVariants = {
   exit: (d: number) => ({ opacity: 0, x: d > 0 ? -36 : d < 0 ? 36 : 0 }),
 }
 
-/** Agrupa ocurrencias en secciones: Today / Tomorrow / This week / por mes. */
-const groupUpcoming = (occs: Occurrence[]): { label: string; items: Occurrence[] }[] => {
+/** Agrupa ocurrencias en secciones: hoy / mañana / esta semana / por mes. */
+const groupUpcoming = (occs: Occurrence[], language: Language): { label: string; items: Occurrence[] }[] => {
+  const t = calendarTexts[language]
   const today = todayKey()
   const tomorrow = addDays(today, 1)
   const weekEnd = addDays(today, 7)
@@ -103,7 +87,7 @@ const groupUpcoming = (occs: Occurrence[]): { label: string; items: Occurrence[]
   for (const occ of occs) {
     const d = occ.dateKey
     const label =
-      d === today ? "Today" : d === tomorrow ? "Tomorrow" : d <= weekEnd ? "This week" : formatKey(d, { month: "long", year: "numeric" })
+      d === today ? t.today : d === tomorrow ? t.tomorrow : d <= weekEnd ? t.thisWeek : formatKey(d, { month: "long", year: "numeric" }, language)
     if (!map.has(label)) {
       map.set(label, [])
       order.push(label)
@@ -115,12 +99,15 @@ const groupUpcoming = (occs: Occurrence[]): { label: string; items: Occurrence[]
 
 export const SharedCalendar: React.FC = () => {
   const { user, partner, profile } = useAuth()
+  const t = useTexts(calendarTexts)
+  const holidayNames = useTexts(holidayTexts)
+  const language = useLanguage()
   const notif = useNotifications()
 
   const onPartnerInsert = useCallback(
     (plan: Plan) => {
       notif.notify(
-        `${partner?.name || "Your partner"} added a ${plan.is_task ? "task" : "plan"} 💕`,
+        textsNow(calendarTexts).partnerAdded(partner?.name, plan.is_task),
         { body: plan.title, tag: `partner-${plan.id}` },
       )
     },
@@ -263,12 +250,12 @@ export const SharedCalendar: React.FC = () => {
 
   const title =
     view === "month"
-      ? currentDate.toLocaleDateString("en-US", { month: "long", year: "numeric" })
+      ? formatKey(anchorKey, { month: "long", year: "numeric" }, language)
       : view === "week"
-        ? `${formatKey(weekStart, { month: "short", day: "numeric" })} – ${formatKey(weekEnd, { month: "short", day: "numeric", year: "numeric" })}`
+        ? `${formatKey(weekStart, { month: "short", day: "numeric" }, language)} – ${formatKey(weekEnd, { month: "short", day: "numeric", year: "numeric" }, language)}`
         : view === "day"
-          ? formatKey(anchorKey, { weekday: "long", month: "long", day: "numeric" })
-          : "Agenda"
+          ? formatKey(anchorKey, { weekday: "long", month: "long", day: "numeric" }, language)
+          : t.views.agenda
 
   /* ───────── toolbar ───────── */
   const renderToolbar = () => (
@@ -281,7 +268,7 @@ export const SharedCalendar: React.FC = () => {
       {/* Fila 1: identidad de la pareja + acciones rápidas (notif, Google) */}
       <div className="flex items-start justify-between gap-2">
         <CalendarHeader
-          me={{ name: profile?.name || user?.email || "You", avatarUrl: profile?.avatar_url }}
+          me={{ name: profile?.name || user?.email || t.you, avatarUrl: profile?.avatar_url }}
           partner={partner ? { name: partner.name, avatarUrl: partner.avatar_url } : null}
           weather={{ label: weather.label, icon: weather.icon, tempC: weather.tempC, fg: weather.fg }}
         />
@@ -293,8 +280,8 @@ export const SharedCalendar: React.FC = () => {
               onClick={() =>
                 notif.pushConfigured && user ? notif.enablePush(user.id) : notif.requestPermission()
               }
-              title={notif.permission === "granted" ? "Notifications on" : "Enable notifications"}
-              aria-label="Notifications"
+              title={notif.permission === "granted" ? t.notificationsOn : t.enableNotifications}
+              aria-label={t.notifications}
               className="h-9 w-9 rounded-full hover:bg-pink-50"
             >
               {notif.permission === "granted" ? (
@@ -311,17 +298,17 @@ export const SharedCalendar: React.FC = () => {
             disabled={google.connecting || google.syncing}
             title={
               google.status?.connected
-                ? `Sincronizar con Google Calendar${google.status.email ? ` (${google.status.email})` : ""}`
+                ? t.google.sync(google.status.email)
                 : google.needsReconnect
-                  ? "La conexión venció: reconectar Google Calendar"
-                  : "Conectar Google Calendar"
+                  ? t.google.expired
+                  : t.google.connect
             }
             aria-label={
               google.status?.connected
-                ? "Sincronizar con Google Calendar"
+                ? t.google.sync(null)
                 : google.needsReconnect
-                  ? "Reconectar Google Calendar"
-                  : "Conectar Google Calendar"
+                  ? t.google.reconnect
+                  : t.google.connect
             }
             className="relative h-9 w-9 rounded-full hover:bg-pink-50"
           >
@@ -348,19 +335,19 @@ export const SharedCalendar: React.FC = () => {
               variant="ghost"
               size="icon"
               onClick={() => shift(-1)}
-              aria-label="Mes anterior"
+              aria-label={t.previous}
               className="h-9 w-9 shrink-0 rounded-full text-rose-600 hover:bg-pink-50"
             >
               <ChevronLeft className="h-5 w-5" />
             </Button>
-            <span className="font-quick min-w-[8.5rem] text-center text-base font-bold capitalize text-gray-800 sm:text-lg">
+            <span className="font-quick min-w-[8.5rem] text-center text-base font-bold text-gray-800 first-letter:uppercase sm:text-lg">
               {title}
             </span>
             <Button
               variant="ghost"
               size="icon"
               onClick={() => shift(1)}
-              aria-label="Mes siguiente"
+              aria-label={t.next}
               className="h-9 w-9 shrink-0 rounded-full text-rose-600 hover:bg-pink-50"
             >
               <ChevronRight className="h-5 w-5" />
@@ -373,24 +360,24 @@ export const SharedCalendar: React.FC = () => {
             }}
             className="h-8 shrink-0 rounded-full bg-gradient-to-r from-rose-500 to-pink-500 px-4 text-xs font-bold text-white shadow hover:from-rose-600 hover:to-pink-600"
           >
-            Today
+            {t.today}
           </Button>
         </div>
       ) : (
         <div className="rounded-2xl bg-white/75 px-4 py-2.5 text-center font-quick text-lg font-bold text-gray-800 shadow-sm backdrop-blur-md">
-          Agenda
+          {t.views.agenda}
         </div>
       )}
 
       {/* switcher de vistas — pill rosa degradado sobre glass (legible en cualquier clima) */}
       <div className="grid grid-cols-4 gap-1 rounded-2xl bg-white/55 p-1 shadow-sm backdrop-blur-md">
         {VIEWS.map((v) => {
-          const active = view === v.id
+          const active = view === v
           return (
             <button
-              key={v.id}
+              key={v}
               type="button"
-              onClick={() => setView(v.id)}
+              onClick={() => setView(v)}
               className="relative rounded-xl py-1.5 text-sm font-semibold"
             >
               {active && (
@@ -401,7 +388,7 @@ export const SharedCalendar: React.FC = () => {
                 />
               )}
               <span className={`font-quick relative z-10 ${active ? "text-white" : "text-gray-500 hover:text-rose-500"}`}>
-                {v.label}
+                {t.views[v]}
               </span>
             </button>
           )
@@ -413,7 +400,7 @@ export const SharedCalendar: React.FC = () => {
         className="font-quick w-full rounded-2xl bg-gradient-to-r from-rose-500 to-pink-500 py-6 text-base font-semibold shadow-lg transition-all hover:from-rose-600 hover:to-pink-600 hover:shadow-xl active:scale-[0.99]"
       >
         <Plus className="mr-2 h-5 w-5" />
-        Add plan or task
+        {t.add}
       </Button>
       </div>
     </div>
@@ -450,9 +437,7 @@ export const SharedCalendar: React.FC = () => {
               setSelectedDay(dateStr)
             }
           }}
-          aria-label={`${formatKey(dateStr, { day: "numeric", month: "long" })}${
-            dayOccs.length ? `, ${dayOccs.length} event${dayOccs.length !== 1 ? "s" : ""}` : ""
-          }`}
+          aria-label={`${formatKey(dateStr, { day: "numeric", month: "long" }, language)}${dayOccs.length ? `, ${t.events(dayOccs.length)}` : ""}`}
           className={`group relative flex h-16 cursor-pointer flex-col items-center justify-center gap-0.5 overflow-hidden rounded-xl border p-1 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 sm:h-24 sm:gap-1.5 sm:rounded-2xl sm:p-1.5 ${
             isToday
               ? "cal-day-today border-rose-300 bg-gradient-to-br from-rose-100 to-pink-100"
@@ -482,7 +467,7 @@ export const SharedCalendar: React.FC = () => {
                   className={`rounded px-0.5 text-[8px] font-bold uppercase leading-tight shadow-sm transition hover:scale-110 sm:px-1 sm:text-[9px] ${
                     hol.country === "CO" ? "bg-amber-200 text-amber-800" : "bg-blue-200 text-blue-800"
                   }`}
-                  title={`${hol.flag} ${hol.name}`}
+                  title={`${hol.flag} ${holidayNames[hol.id][0]}`}
                 >
                   {hol.flag}
                 </button>
@@ -535,7 +520,7 @@ export const SharedCalendar: React.FC = () => {
     return (
       <div className="space-y-3">
         <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
-          {WEEKDAYS.map((d) => (
+          {weekdayNames(language, "short").map((d) => (
             <div key={d} className="py-1.5 text-center text-[11px] font-semibold text-gray-500 sm:py-2 sm:text-sm">
               {d}
             </div>
@@ -544,10 +529,10 @@ export const SharedCalendar: React.FC = () => {
         <div className="grid grid-cols-7 gap-1 rounded-2xl bg-gradient-to-br from-white/40 to-pink-50/20 p-1 sm:gap-2 sm:rounded-3xl sm:p-2">{cells}</div>
         <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-gray-500 sm:gap-4">
           <span className="flex items-center gap-1">
-            <span className="h-3 w-3 rounded bg-amber-100" /> 🇨🇴 Colombia holiday
+            <span className="h-3 w-3 rounded bg-amber-100" /> 🇨🇴 {t.holidayOf.CO}
           </span>
           <span className="flex items-center gap-1">
-            <span className="h-3 w-3 rounded bg-blue-100" /> 🇺🇸 USA holiday
+            <span className="h-3 w-3 rounded bg-blue-100" /> 🇺🇸 {t.holidayOf.US}
           </span>
         </div>
       </div>
@@ -572,7 +557,7 @@ export const SharedCalendar: React.FC = () => {
           <div className="flex flex-1 items-start gap-3">
             <CategoryBadge category={p.category} size="md" className="mt-0.5" />
             {p.is_task && (
-              <Checkbox checked={done} onCheckedChange={() => toggleOccurrence(p, occ.dateKey)} className="mt-0.5" aria-label="Complete task" />
+              <Checkbox checked={done} onCheckedChange={() => toggleOccurrence(p, occ.dateKey)} className="mt-0.5" aria-label={t.completeTask} />
             )}
             <div className="flex-1 cursor-pointer" onClick={() => openDetail(p, occ.dateKey)}>
               <h5 className={`font-quick mb-1 flex items-center gap-2 font-semibold text-gray-800 ${done ? "text-gray-400 line-through" : ""}`}>
@@ -585,11 +570,11 @@ export const SharedCalendar: React.FC = () => {
                 <CategoryTag category={p.category} />
                 <span className="flex items-center gap-1">
                   {multi ? <CalendarRange className="h-3 w-3" /> : <Calendar className="h-3 w-3" />}
-                  {occ.recurring ? formatKey(occ.dateKey, { day: "numeric", month: "short", year: "numeric" }) : rangeLabel(p.date, p.end_date)}
+                  {occ.recurring ? formatKey(occ.dateKey, { day: "numeric", month: "short", year: "numeric" }, language) : rangeLabel(p.date, p.end_date, language)}
                 </span>
                 <span className="flex items-center gap-1">
                   <Clock className="h-3 w-3" />
-                  {p.all_day ? "All day" : p.time || "No time"}
+                  {p.all_day ? t.allDay : p.time || t.noTime}
                 </span>
                 {p.location && (
                   <span className="flex items-center gap-1">
@@ -600,7 +585,7 @@ export const SharedCalendar: React.FC = () => {
                 {p.reminder_minutes !== null && (
                   <span className="flex items-center gap-1 text-amber-600">
                     <Bell className="h-3 w-3" />
-                    {reminderLabel(p.reminder_minutes)}
+                    {t.reminder(p.reminder_minutes)}
                   </span>
                 )}
               </div>
@@ -608,14 +593,12 @@ export const SharedCalendar: React.FC = () => {
                 {p.plan_type === "individual" ? (
                   <>
                     <User className="h-3 w-3" />
-                    <span>{p.created_by_name} (Individual)</span>
+                    <span>{t.onlyFor(p.created_by_name)}</span>
                   </>
                 ) : (
                   <>
                     <Users className="h-3 w-3" />
-                    <span>
-                      {p.created_by_name} &amp; {partner?.name || "your partner"} (Together)
-                    </span>
+                    <span>{t.both(p.created_by_name, partner?.name || t.yourPartner)}</span>
                   </>
                 )}
               </div>
@@ -623,10 +606,10 @@ export const SharedCalendar: React.FC = () => {
           </div>
           {user && p.created_by === user.id && (
             <div className="flex shrink-0 gap-1 opacity-0 transition-opacity group-hover:opacity-100">
-              <Button variant="ghost" size="icon" onClick={() => openEdit(p)} className="rounded-full text-gray-400 hover:bg-pink-50 hover:text-rose-600" aria-label="Edit">
+              <Button variant="ghost" size="icon" onClick={() => openEdit(p)} className="rounded-full text-gray-400 hover:bg-pink-50 hover:text-rose-600" aria-label={t.edit}>
                 <Pencil className="h-4 w-4" />
               </Button>
-              <Button variant="ghost" size="icon" onClick={() => requestDelete(p, occ.dateKey)} className="rounded-full text-red-400 hover:bg-red-50 hover:text-red-600" aria-label="Delete">
+              <Button variant="ghost" size="icon" onClick={() => requestDelete(p, occ.dateKey)} className="rounded-full text-red-400 hover:bg-red-50 hover:text-red-600" aria-label={t.remove}>
                 <X className="h-4 w-4" />
               </Button>
             </div>
@@ -637,17 +620,17 @@ export const SharedCalendar: React.FC = () => {
   }
 
   const renderUpcoming = () => {
-    const sections = groupUpcoming(upcoming)
+    const sections = groupUpcoming(upcoming, language)
     return (
       <div className="mt-4">
         <h4 className="font-quick mb-4 flex items-center gap-2 text-xl font-bold text-gray-800">
           <Clock className="h-6 w-6 text-rose-500" />
-          Upcoming plans &amp; tasks
+          {t.upcoming}
         </h4>
         {upcoming.length === 0 ? (
           <div className="py-8 text-center text-gray-500">
             <CalendarDays className="mx-auto mb-3 h-12 w-12 text-pink-300" />
-            <p>Nothing coming up. Add a plan or a task!</p>
+            <p>{t.nothingUpcoming}</p>
           </div>
         ) : (
           <div className="custom-scrollbar max-h-[30rem] space-y-6 overflow-y-auto pr-1">
@@ -720,7 +703,7 @@ export const SharedCalendar: React.FC = () => {
               <CalendarDays className="h-16 w-16 animate-pulse text-rose-500" />
               <div className="absolute inset-0 h-16 w-16 animate-ping rounded-full bg-rose-500 opacity-20" />
             </div>
-            <p className="mt-6 text-xl font-semibold text-gray-700">Loading calendar…</p>
+            <p className="mt-6 text-xl font-semibold text-gray-700">{t.loading}</p>
           </div>
         </CardContent>
       </Card>
@@ -756,25 +739,25 @@ export const SharedCalendar: React.FC = () => {
                       {p.is_task && <ListTodo className="h-5 w-5 text-violet-500" />}
                       <span className={done ? "text-gray-400 line-through" : ""}>{p.title}</span>
                     </DialogTitle>
-                    <DialogDescription className="sr-only">Plan details</DialogDescription>
+                    <DialogDescription className="sr-only">{t.details}</DialogDescription>
                   </DialogHeader>
                   <div className="space-y-2 text-sm text-gray-600">
                     <CategoryTag category={p.category} />
                     <p className="flex items-center gap-2">
                       <Calendar className="h-4 w-4 text-rose-400" />
                       {p.rrule
-                        ? formatKey(selected.dateKey, { weekday: "short", day: "numeric", month: "short", year: "numeric" })
-                        : rangeLabel(p.date, p.end_date)}
+                        ? formatKey(selected.dateKey, { weekday: "short", day: "numeric", month: "short", year: "numeric" }, language)
+                        : rangeLabel(p.date, p.end_date, language)}
                     </p>
                     <p className="flex items-center gap-2">
                       <Clock className="h-4 w-4 text-rose-400" />
-                      {p.all_day ? "All day" : p.time || "No time"}
+                      {p.all_day ? t.allDay : p.time || t.noTime}
                       {p.end_time ? ` – ${p.end_time}` : ""}
                     </p>
                     {p.rrule && (
                       <p className="flex items-center gap-2">
                         <Repeat className="h-4 w-4 text-rose-400" />
-                        Repeating event
+                        {t.repeats}
                       </p>
                     )}
                     {p.location && (
@@ -786,13 +769,12 @@ export const SharedCalendar: React.FC = () => {
                     {p.reminder_minutes !== null && (
                       <p className="flex items-center gap-2 text-amber-600">
                         <Bell className="h-4 w-4" />
-                        {reminderLabel(p.reminder_minutes)}
+                        {t.reminder(p.reminder_minutes)}
                       </p>
                     )}
                     <p className="flex items-center gap-2">
                       {p.plan_type === "individual" ? <User className="h-4 w-4 text-rose-400" /> : <Users className="h-4 w-4 text-rose-400" />}
-                      {p.created_by_name}
-                      {p.plan_type === "together" && ` & ${partner?.name || "your partner"}`}
+                      {p.plan_type === "individual" ? t.onlyFor(p.created_by_name) : t.both(p.created_by_name, partner?.name || t.yourPartner)}
                     </p>
                     {p.description && <p className="whitespace-pre-wrap pt-2 text-gray-700">{p.description}</p>}
                   </div>
@@ -805,14 +787,14 @@ export const SharedCalendar: React.FC = () => {
                         className={done ? "flex-1 rounded-xl" : "flex-1 rounded-xl bg-gradient-to-r from-violet-500 to-fuchsia-500 hover:from-violet-600 hover:to-fuchsia-600"}
                       >
                         {done ? <RotateCcw className="mr-2 h-4 w-4" /> : <Check className="mr-2 h-4 w-4" />}
-                        {done ? "Undo" : "Mark done"}
+                        {done ? t.undo : t.markDone}
                       </Button>
                     )}
                     {isOwner && (
                       <>
                         <Button onClick={() => openEdit(p)} className="flex-1 rounded-xl bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600">
                           <Pencil className="mr-2 h-4 w-4" />
-                          Edit
+                          {t.edit}
                         </Button>
                         <Button
                           variant="outline"
@@ -820,7 +802,7 @@ export const SharedCalendar: React.FC = () => {
                           className="rounded-xl border-red-200 text-red-500 hover:bg-red-50"
                         >
                           <X className="mr-2 h-4 w-4" />
-                          Delete
+                          {t.remove}
                         </Button>
                       </>
                     )}
@@ -838,15 +820,15 @@ export const SharedCalendar: React.FC = () => {
             <>
               <DialogHeader>
                 <div className="mb-2 text-5xl">{selectedHoliday.flag}</div>
-                <DialogTitle className="font-quick text-2xl">{selectedHoliday.name}</DialogTitle>
+                <DialogTitle className="font-quick text-2xl">{holidayNames[selectedHoliday.id][0]}</DialogTitle>
                 <DialogDescription className="flex items-center gap-2 pt-1 text-sm">
                   <span className="rounded-full bg-pink-100 px-2 py-0.5 font-medium text-rose-600">
-                    {COUNTRY_NAME[selectedHoliday.country]}
+                    {t.countries[selectedHoliday.country]}
                   </span>
-                  <span>{formatKey(selectedHoliday.dateKey, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span>
+                  <span>{formatKey(selectedHoliday.dateKey, { weekday: "long", day: "numeric", month: "long", year: "numeric" }, language)}</span>
                 </DialogDescription>
               </DialogHeader>
-              <p className="text-gray-600">{selectedHoliday.description}</p>
+              <p className="text-gray-600">{holidayNames[selectedHoliday.id][1]}</p>
             </>
           )}
         </DialogContent>

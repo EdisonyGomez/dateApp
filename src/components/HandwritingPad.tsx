@@ -20,6 +20,8 @@ import { cn } from '@/lib/utils'
 import { useHandwriting } from '@/hooks/useHandwriting'
 import { BRUSH_LIST, PALETTE, getBrush } from '@/lib/handwriting/brushes'
 import type { BrushType } from '@/lib/handwriting/types'
+import { useTexts } from '@/hooks/useLanguage'
+import { penTexts } from './texts'
 
 interface HandwritingPadProps {
   onChange: (dataUrl: string) => void
@@ -66,6 +68,7 @@ export const HandwritingPad: React.FC<HandwritingPadProps> = ({
   onChange,
   aspectRatio = 1.3,
 }) => {
+  const t = useTexts(penTexts)
   const pad = useHandwriting({ aspectRatio, onChange })
   const activeBrush = getBrush(pad.brush)
   const isEraser = pad.tool === 'erase'
@@ -87,11 +90,11 @@ export const HandwritingPad: React.FC<HandwritingPadProps> = ({
               <span className="grid h-5 w-8 place-items-center">
                 <BrushGlyph id={pad.brush} color={isEraser ? 'currentColor' : pad.color} />
               </span>
-              {activeBrush.label}
+              {t.brushes[activeBrush.id]}
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-72 rounded-2xl p-3">
-            <p className="mb-2 text-xs font-medium text-muted-foreground">Pincel</p>
+            <p className="mb-2 text-xs font-medium text-muted-foreground">{t.brush}</p>
             <div className="grid grid-cols-3 gap-2">
               {BRUSH_LIST.map((b) => (
                 <button
@@ -107,15 +110,15 @@ export const HandwritingPad: React.FC<HandwritingPadProps> = ({
                   )}
                 >
                   <BrushGlyph id={b.id} color={pad.color} />
-                  <span className="text-[11px] leading-none">{b.label}</span>
+                  <span className="text-[11px] leading-none">{t.brushes[b.id]}</span>
                 </button>
               ))}
             </div>
 
             <div className="mt-4">
               <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground">
-                <span>Grosor</span>
-                <span>{pad.size.toFixed(1)}px</span>
+                <span>{t.thickness}</span>
+                <span>{`${pad.size.toFixed(1)}px`}</span>
               </div>
               <Slider
                 value={[pad.size]}
@@ -136,8 +139,8 @@ export const HandwritingPad: React.FC<HandwritingPadProps> = ({
               variant="outline"
               size="icon"
               className="rounded-full"
-              title="Color"
-              aria-label="Elegir color"
+              title={t.color}
+              aria-label={t.chooseColor}
             >
               <span
                 className="h-5 w-5 rounded-full border shadow-inner"
@@ -146,14 +149,14 @@ export const HandwritingPad: React.FC<HandwritingPadProps> = ({
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-64 rounded-2xl p-3">
-            <p className="mb-2 text-xs font-medium text-muted-foreground">Color</p>
+            <p className="mb-2 text-xs font-medium text-muted-foreground">{t.color}</p>
             <div className="grid grid-cols-8 gap-1.5">
               {PALETTE.map((c) => (
                 <button
                   key={c}
                   type="button"
                   onClick={() => pad.setColor(c)}
-                  aria-label={`Color ${c}`}
+                  aria-label={`${t.color} ${c}`}
                   className={cn(
                     'grid h-6 w-6 place-items-center rounded-full border transition hover:scale-110',
                     pad.color === c && 'ring-2 ring-ring ring-offset-1',
@@ -176,7 +179,7 @@ export const HandwritingPad: React.FC<HandwritingPadProps> = ({
                 onChange={(e) => pad.setColor(e.target.value)}
                 className="h-7 w-7 cursor-pointer rounded-md border bg-transparent p-0"
               />
-              Color personalizado
+              {t.customColor}
             </label>
           </PopoverContent>
         </Popover>
@@ -189,8 +192,8 @@ export const HandwritingPad: React.FC<HandwritingPadProps> = ({
           className="rounded-full"
           onClick={() => pad.setTool(isEraser ? 'draw' : 'erase')}
           aria-pressed={isEraser}
-          title="Goma"
-          aria-label="Goma"
+          title={t.eraser}
+          aria-label={t.eraser}
         >
           <Eraser className="h-4 w-4" />
         </Button>
@@ -205,8 +208,8 @@ export const HandwritingPad: React.FC<HandwritingPadProps> = ({
           className="rounded-full"
           onClick={pad.undo}
           disabled={!pad.canUndo}
-          title="Deshacer"
-          aria-label="Deshacer"
+          title={t.undo}
+          aria-label={t.undo}
         >
           <Undo2 className="h-4 w-4" />
         </Button>
@@ -217,8 +220,8 @@ export const HandwritingPad: React.FC<HandwritingPadProps> = ({
           className="rounded-full"
           onClick={pad.redo}
           disabled={!pad.canRedo}
-          title="Rehacer"
-          aria-label="Rehacer"
+          title={t.redo}
+          aria-label={t.redo}
         >
           <Redo2 className="h-4 w-4" />
         </Button>
@@ -229,8 +232,8 @@ export const HandwritingPad: React.FC<HandwritingPadProps> = ({
           className="rounded-full text-destructive"
           onClick={pad.clearPage}
           disabled={pad.currentPageEmpty}
-          title="Limpiar página"
-          aria-label="Limpiar página"
+          title={t.clearPage}
+          aria-label={t.clearPage}
         >
           <Trash2 className="h-4 w-4" />
         </Button>
@@ -260,13 +263,13 @@ export const HandwritingPad: React.FC<HandwritingPadProps> = ({
           className="rounded-full"
           onClick={() => pad.goToPage(pad.pageIndex - 1)}
           disabled={pad.pageIndex === 0}
-          aria-label="Página anterior"
+          aria-label={t.previousPage}
         >
           <ChevronLeft className="h-4 w-4" />
         </Button>
 
         <span className="min-w-[92px] text-center text-sm text-muted-foreground">
-          Página {pad.pageIndex + 1} / {pad.pageCount}
+          {t.page} {pad.pageIndex + 1} / {pad.pageCount}
         </span>
 
         {pad.pageIndex < pad.pageCount - 1 ? (
@@ -276,7 +279,7 @@ export const HandwritingPad: React.FC<HandwritingPadProps> = ({
             variant="ghost"
             className="rounded-full"
             onClick={() => pad.goToPage(pad.pageIndex + 1)}
-            aria-label="Página siguiente"
+            aria-label={t.nextPage}
           >
             <ChevronRight className="h-4 w-4" />
           </Button>
@@ -289,7 +292,7 @@ export const HandwritingPad: React.FC<HandwritingPadProps> = ({
             onClick={pad.addPage}
           >
             <Plus className="h-4 w-4" />
-            Agregar página
+            {t.addPage}
           </Button>
         )}
 
@@ -300,8 +303,8 @@ export const HandwritingPad: React.FC<HandwritingPadProps> = ({
             variant="ghost"
             className="rounded-full text-muted-foreground"
             onClick={pad.deletePage}
-            title="Quitar esta página vacía"
-            aria-label="Quitar página"
+            title={t.removeEmptyPage}
+            aria-label={t.removeEmptyPage}
           >
             <Trash2 className="h-4 w-4" />
           </Button>

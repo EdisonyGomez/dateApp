@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from "react"
 import { X } from "lucide-react"
+import { useTexts } from "@/hooks/useLanguage"
+import { albumTexts } from "./texts"
 
 interface Props {
   title: string
@@ -12,6 +14,7 @@ interface Props {
 
 /** Diálogo del álbum: se abre al montarse y devuelve el foco a donde estaba. */
 export function AlbumDialog({ title, onClosed, busy = false, children }: Props) {
+  const t = useTexts(albumTexts)
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const close = () => dialog.current?.close()
@@ -34,7 +37,7 @@ export function AlbumDialog({ title, onClosed, busy = false, children }: Props) 
     >
       <header className="album-dialog__top">
         <h1 id={titleId}>{title}</h1>
-        <button type="button" className="album-round" aria-label="Cerrar" disabled={busy} onClick={close}>
+        <button type="button" className="album-round" aria-label={t.closeDialog} disabled={busy} onClick={close}>
           <X aria-hidden />
         </button>
       </header>

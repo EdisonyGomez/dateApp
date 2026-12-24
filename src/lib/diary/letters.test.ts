@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest"
 import {
   bookPages,
   dayLabel,
+  titleOf,
+  UNTITLED,
   excerpt,
   filterLetters,
   groupByDay,
@@ -79,7 +81,13 @@ describe("dayLabel", () => {
     ["2026-01-01", "Ayer"],
     ["2026-01-05", "Lunes, 5 de enero"],
     ["2025-12-31", "Miércoles, 31 de diciembre de 2025"],
-  ])("%s → %s", (day, label) => expect(dayLabel(day, today)).toBe(label))
+  ])("%s → %s", (day, label) => expect(dayLabel(day, today, "es")).toBe(label))
+  it.each([
+    ["2026-01-02", "Today"],
+    ["2026-01-01", "Yesterday"],
+    ["2026-01-05", "Monday, January 5"],
+    ["2025-12-31", "Wednesday, December 31, 2025"],
+  ])("en inglés: %s → %s", (day, label) => expect(dayLabel(day, today, "en")).toBe(label))
 })
 
 describe("excerpt", () => {
@@ -103,7 +111,7 @@ describe("bookPages: la carta repartida en páginas", () => {
 
 describe("latestNews: lo primero que se lee al entrar", () => {
   const today = "2026-07-20"
-  const news = (letters: Letter[]) => latestNews(letters, { id: "beto", name: "Beto" }, today)
+  const news = (letters: Letter[]) => latestNews(letters, { id: "beto", name: "Beto" }, today, "es")
   it("cuenta si la pareja escribió hoy, ayer o antes", () => {
     expect(news([letter({ userId: "beto" })])).toBe("Beto te dejó una carta hoy")
     expect(news([letter({ userId: "beto", date: "2026-07-19" }), letter({})])).toBe("Beto te dejó una carta ayer")
@@ -114,10 +122,22 @@ describe("latestNews: lo primero que se lee al entrar", () => {
     expect(news([letter({ userId: "beto", date: "2026-01-01" }), letter({ userId: "beto" })])).toBe("Beto te dejó una carta hoy")
   })
   it("sin cartas suyas", () => expect(news([letter({})])).toBe("Todavía no hay cartas de Beto"))
-  it("sin pareja", () => expect(latestNews([], null, today)).toBe("Este diario es para dos"))
+  it("sin pareja", () => expect(latestNews([], null, today, "es")).toBe("Este diario es para dos"))
+  it("en inglés", () => {
+    const inEnglish = (date: string) => latestNews([letter({ userId: "beto", date })], { id: "beto", name: "Beto" }, today, "en")
+    expect(inEnglish("2026-07-20")).toBe("Beto left you a letter today")
+    expect(inEnglish("2026-07-17")).toBe("Beto’s last letter was 3 days ago")
+  })
 })
 
 it("writtenAt dice la hora local, o nada si aún no se guarda", () => {
-  expect(writtenAt("2026-07-20T15:05:00", "es-CO")).toBe("3:05 p. m.")
-  expect(writtenAt(undefined)).toBe("")
+  expect(writtenAt("2026-07-20T15:05:00", "es")).toBe("3:05 p. m.")
+  expect(writtenAt("2026-07-20T15:05:00", "en")).toBe("3:05 PM")
+  expect(writtenAt(undefined, "es")).toBe("")
+})
+
+it("titleOf: una carta sin título lo dice en el idioma de quien la lee", () => {
+  expect(titleOf(letter({ title: "Mar" }), "en")).toBe("Mar")
+  expect(titleOf(letter({ title: UNTITLED }), "es")).toBe("Sin título")
+  expect(titleOf(letter({ title: UNTITLED }), "en")).toBe("Untitled")
 })

@@ -1,6 +1,8 @@
 import type React from "react"
 import { Sparkles, Heart } from "lucide-react"
 import { UserAvatar } from "@/components/UserAvatar"
+import { useTexts } from "@/hooks/useLanguage"
+import { calendarTexts } from "./texts"
 
 /**
  * ───────────────────────────────────────────────
@@ -17,6 +19,7 @@ interface CalendarHeaderProps {
 }
 
 export const CalendarHeader: React.FC<CalendarHeaderProps> = ({ me, partner, weather }) => {
+  const t = useTexts(calendarTexts)
   const coupleName = partner ? `${me.name} & ${partner.name}` : me.name
   const fg = weather?.fg ?? "#3b3b40"
 
@@ -47,7 +50,7 @@ export const CalendarHeader: React.FC<CalendarHeaderProps> = ({ me, partner, wea
       <div className="min-w-0">
         <div className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-widest" style={{ color: fg, opacity: 0.9 }}>
           <Sparkles className="ch-spk h-3 w-3" />
-          Our calendar
+          {t.title}
         </div>
         <div className="font-quick truncate text-lg font-extrabold drop-shadow-sm" style={{ color: fg }}>
           {coupleName}

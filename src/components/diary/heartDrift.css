@@ -1,0 +1,157 @@
+/* ───────── corazones de papel al fondo ───────── */
+
+.drift {
+  /* detrás del contenido de quien lo contiene, que debe aislar sus capas */
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  contain: strict;
+  pointer-events: none;
+
+  &[data-where="page"] {
+    position: fixed;
+    /* la barra del navegador del teléfono aparece y desaparece: siempre el alto mayor */
+    bottom: auto;
+    height: 100vh;
+    height: 100lvh;
+    --travel: 100vh;
+  }
+  &[data-where="sky"] {
+    z-index: 0;
+    --travel: 520px;
+  }
+  &[data-wash] {
+    background:
+      radial-gradient(42rem 34rem at -4% 6%, var(--wash-1), #0000 70%),
+      radial-gradient(38rem 32rem at 104% 22%, var(--wash-2), #0000 70%),
+      radial-gradient(40rem 34rem at 0% 104%, var(--wash-3), #0000 70%),
+      radial-gradient(38rem 30rem at 102% 100%, var(--wash-4), #0000 70%),
+      linear-gradient(135deg, var(--wash-from), var(--paper) 48%, var(--wash-to));
+  }
+}
+
+.drift-heart {
+  --light: #ffd0dc;
+  --shade: #ffb9cb;
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  width: calc(var(--size) * var(--zoom, 1));
+  /* sin movimiento se quedan repartidos por la página */
+  transform: translateY(calc(var(--travel) * (1 - var(--start))));
+
+  &[data-tint="rubor"] {
+    --light: #ffbccd;
+    --shade: #ffa2ba;
+  }
+  &[data-tint="lila"] {
+    --light: #e6dafb;
+    --shade: #d4c3f5;
+  }
+  &[data-tint="cielo"] {
+    --light: #d9e9ff;
+    --shade: #bdd7fb;
+  }
+  &[data-tint="crema"] {
+    --light: #fff0c4;
+    --shade: #ffe19a;
+  }
+  > svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+    transform-origin: 50% 25%;
+  }
+}
+.drift-fold {
+  fill: var(--light);
+  stroke: #fffdfa;
+  stroke-width: 7;
+  stroke-linejoin: round;
+  paint-order: stroke;
+
+  + .drift-fold {
+    fill: var(--shade);
+    stroke-width: 0;
+  }
+}
+.drift-string {
+  fill: none;
+  stroke: #d9a3b4;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.drift-cheer {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .drift-heart {
+    animation: drift-rise var(--time) linear calc(var(--time) * var(--start) * -1) infinite;
+
+    > svg {
+      animation: drift-sway var(--sway) ease-in-out calc(var(--sway) * var(--start) * -2) infinite alternate;
+    }
+  }
+  .drift-cheer {
+    display: contents;
+
+    > .drift-heart {
+      animation: drift-away var(--time) cubic-bezier(0.3, 0.1, 0.5, 1) both;
+    }
+  }
+}
+@keyframes drift-rise {
+  from {
+    transform: translateY(calc(var(--travel) + 20px));
+  }
+  to {
+    transform: translateY(-150px);
+  }
+}
+@keyframes drift-sway {
+  from {
+    transform: translateX(-16px) rotate(-9deg);
+  }
+  to {
+    transform: translateX(16px) rotate(9deg);
+  }
+}
+@keyframes drift-away {
+  from {
+    transform: translateY(calc(var(--travel) + 20px));
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-60px);
+  }
+}
+
+/* quien prefiera el fondo quieto lo apaga en el menú */
+[data-still-paper] .drift-heart,
+[data-still-paper] .drift-heart > svg {
+  animation: none;
+}
+[data-still-paper] .drift-cheer {
+  display: none;
+}
+
+@media (max-width: 819px) {
+  .drift[data-where="page"] > .drift-heart:nth-child(n + 8) {
+    display: none;
+  }
+}
+@media (max-width: 599px) {
+  .drift[data-where="sky"] > .drift-heart:nth-child(n + 4) {
+    display: none;
+  }
+}
+@media (min-width: 1024px) {
+  .drift[data-where="page"] {
+    --zoom: 1.3;
+  }
+}

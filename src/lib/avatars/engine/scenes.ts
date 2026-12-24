@@ -1,5 +1,7 @@
 /** Coreografías. Cada una pide permiso a su toma antes de seguir: si empezó otra escena, se corta ahí. */
 
+import { textsNow } from "@/lib/i18n"
+import { avatarLines } from "../lines"
 import type { Home, PairScene, Role } from "../troupe"
 import type { Actor } from "./actor"
 import type { MoveName, Side } from "./moves"
@@ -143,7 +145,7 @@ export async function greetScene(company: Company, take: Take, home: Home) {
   void me.do("saludar")
   await take.pause(0.4)
   void partner?.do("saludar")
-  company.say("me", "¿Cómo te fue hoy?", 5)
+  company.say("me", textsNow(avatarLines).howWasYourDay, 5)
   await take.pause(2.6)
 }
 

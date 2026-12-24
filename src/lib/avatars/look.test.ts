@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
-import { OPTIONS, PALETTES, STARTER_LOOKS, colorLabel, hiddenFields, parseLook, starterLook, surpriseLook } from "./look"
+import { LANGUAGES } from "@/lib/i18n"
+import { OPTIONS, PALETTES, STARTER_LOOKS, hiddenFields, parseLook, starterLook, surpriseLook, type OptionField } from "./look"
+import { colorLabel, optionLabel } from "./names"
 
 const [first, second] = STARTER_LOOKS
 
@@ -58,11 +60,19 @@ describe("hiddenFields: no se ofrece lo que no se vería", () => {
   })
 })
 
-it("todos los colores tienen un nombre que se puede leer en voz alta", () => {
-  expect(colorLabel("cafe")).toBe("café")
-  expect(colorLabel("lavanda")).toBe("lavanda")
-  expect(Object.values(PALETTES).every((palette) => Object.keys(palette).length > 4)).toBe(true)
-  expect(Object.values(OPTIONS).every((options) => Object.values(options).every((label) => /^\p{Lu}/u.test(label)))).toBe(true)
+describe.each(LANGUAGES)("todo lo que se elige tiene nombre (%s)", (language) => {
+  it("los colores se pueden leer en voz alta", () => {
+    expect(colorLabel("cafe", "es")).toBe("café")
+    expect(colorLabel("cafe", "en")).toBe("brown")
+    const colors = Object.values(PALETTES).flatMap(Object.keys)
+    expect(colors.filter((id) => !colorLabel(id, language))).toEqual([])
+  })
+  it("las opciones empiezan con mayúscula", () => {
+    const labels = Object.entries(OPTIONS).flatMap(([field, ids]) =>
+      ids.map((id) => optionLabel(field as OptionField, id, language)),
+    )
+    expect(labels.filter((label) => !/^\p{Lu}/u.test(label ?? ""))).toEqual([])
+  })
 })
 
 /** números entre 0 y 1 repetibles */

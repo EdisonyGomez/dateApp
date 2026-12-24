@@ -17,6 +17,13 @@ const QUALITY = 0.82
 /** Por debajo de esto no compensa perder calidad re-codificando. */
 const SMALL_ENOUGH_BYTES = 500_000
 
+/** p. ej. HEIC fuera de Safari: subirla dejaría una foto que nadie podría ver */
+export class UnreadablePhoto extends Error {
+  constructor(readonly fileName: string) {
+    super(`el navegador no puede abrir ${fileName}`)
+  }
+}
+
 export async function openPhoto(file: Blob, name = "photo"): Promise<HTMLImageElement> {
   const url = URL.createObjectURL(file)
   try {
@@ -26,8 +33,7 @@ export async function openPhoto(file: Blob, name = "photo"): Promise<HTMLImageEl
     await img.decode()
     return img
   } catch {
-    // p. ej. HEIC fuera de Safari: subirla dejaría una foto que nadie podría ver
-    throw new Error(`"${name}" can't be opened by this browser. Try saving it as JPG.`)
+    throw new UnreadablePhoto(name)
   } finally {
     URL.revokeObjectURL(url)
   }
