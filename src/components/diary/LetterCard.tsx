@@ -1,17 +1,17 @@
 import { memo, useState } from "react"
 import { Portrait } from "@/components/avatars/Portrait"
-import { BookReaderModal } from "@/components/BookReaderModal"
-import { HandwritingBookModal } from "@/components/HandwritingBookModal"
+import { BookReader } from "@/components/reader/BookReader"
 import type { Person } from "@/hooks/useCouple"
 import { useLanguage, useTexts } from "@/hooks/useLanguage"
 import { usePhotoUrls } from "@/hooks/usePhotoUrls"
-import { bookPages, dayLabel, excerpt, isHandwritten, titleOf, writtenAt, type Letter } from "@/lib/diary/letters"
+import { excerpt, isHandwritten, titleOf, writtenAt, type Letter } from "@/lib/diary/letters"
 import { feelingOf, moodLabel } from "@/lib/diary/moods"
 import { ProfileModal } from "@/pages/ProfileModal"
 import { HeartIcon } from "./icons"
 import { cardTexts } from "./texts"
 
 const PREVIEW = 200
+const NO_PHOTOS: string[] = []
 
 interface Props {
   letter: Letter
@@ -34,9 +34,11 @@ export const LetterCard = memo(function LetterCard(props: Props) {
   const language = useLanguage()
   const title = titleOf(letter, language)
   const [expanded, setExpanded] = useState(false)
-  const [asBook, setAsBook] = useState(false)
+  /** abierto como libro: desde la tapa o directo en una foto */
+  const [book, setBook] = useState<{ photo?: number } | null>(null)
   const drawn = isHandwritten(letter)
   const isLong = !drawn && content.length > PREVIEW
+  const photos = letter.photos ?? NO_PHOTOS
   // mientras se guarda todavía no tiene un id con el que cambiarla
   const isSaving = letter.id.startsWith("optimistic-")
 
@@ -72,25 +74,34 @@ export const LetterCard = memo(function LetterCard(props: Props) {
       </header>
 
       {!drawn && <p className="letter-text">{isLong && !expanded ? excerpt(content, PREVIEW) : content}</p>}
-      {isLong && (
+      {(isLong || photos.length > 0) && (
         <div className="letter-more">
+          {isLong && (
+            <button
+              type="button"
+              className="diary-link"
+              aria-expanded={expanded}
+              onClick={() => {
+                setExpanded(!expanded)
+                if (!expanded) onRead()
+              }}
+            >
+              {expanded ? t.readLess : t.readMore}
+            </button>
+          )}
           <button
             type="button"
             className="diary-link"
-            aria-expanded={expanded}
             onClick={() => {
-              setExpanded(!expanded)
-              if (!expanded) onRead()
+              setBook({})
+              onRead()
             }}
           >
-            {expanded ? t.readLess : t.readMore}
-          </button>
-          <button type="button" className="diary-link" onClick={() => setAsBook(true)}>
             {t.asBook}
           </button>
         </div>
       )}
-      <LetterPhotos photos={letter.photos ?? []} title={title} drawn={drawn} />
+      <LetterPhotos photos={photos} title={title} drawn={drawn} onOpen={(photo) => setBook({ photo })} />
 
       <footer>
         <span>
@@ -126,26 +137,33 @@ export const LetterCard = memo(function LetterCard(props: Props) {
         )}
       </footer>
 
-      {asBook && (
-        <BookReaderModal
-          open
-          onOpenChange={setAsBook}
-          pages={bookPages(content)}
-          title={title}
-          author={author.name}
-          dateLabel={dayLabel(letter.date, today, language)}
-          theme={isMine ? "own" : "partner"}
+      {book && (
+        <BookReader
+          letter={letter}
+          author={author}
+          isMine={isMine}
+          partnerName={partnerName}
+          heart={heart}
+          photo={book.photo}
+          onHeart={(button) => onHeart(letter, button)}
+          onClosed={() => setBook(null)}
         />
       )}
     </article>
   )
 })
 
-/** Fotos y hojas escritas a mano; al tocarlas se abren en grande. */
-function LetterPhotos({ photos, title, drawn }: { photos: string[]; title: string; drawn: boolean }) {
+interface PhotosProps {
+  photos: string[]
+  title: string
+  drawn: boolean
+  onOpen(photo: number): void
+}
+
+/** Fotos y hojas escritas a mano; al tocarlas se abre el libro en ellas. */
+function LetterPhotos({ photos, title, drawn, onOpen }: PhotosProps) {
   const t = useTexts(cardTexts)
   const urls = usePhotoUrls(photos)
-  const [open, setOpen] = useState<string | null>(null)
   if (photos.length === 0) return null
 
   return (
@@ -159,13 +177,12 @@ function LetterPhotos({ photos, title, drawn }: { photos: string[]; title: strin
             className={isDrawing ? "letter-drawing" : undefined}
             aria-label={isDrawing ? t.enlargeDrawing(title) : t.enlargePhoto(i + 1, title)}
             disabled={!urls[i]}
-            onClick={() => setOpen(urls[i]!)}
+            onClick={() => onOpen(i)}
           >
             {urls[i] && <img src={urls[i]} alt="" loading="lazy" decoding="async" />}
           </button>
         )
       })}
-      {open && <HandwritingBookModal image={open} isOpen onClose={() => setOpen(null)} />}
     </div>
   )
 }
