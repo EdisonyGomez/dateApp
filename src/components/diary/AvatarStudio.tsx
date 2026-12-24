@@ -3,9 +3,9 @@ import * as Tabs from "@radix-ui/react-tabs"
 import { toast } from "sonner"
 import { useTheater } from "@/components/avatars/theater"
 import { Portrait } from "@/components/avatars/Portrait"
+import { useLanguage, useTexts } from "@/hooks/useLanguage"
 import type { MoveName } from "@/lib/avatars/engine/moves"
 import {
-  colorLabel,
   heightOf,
   hiddenFields,
   isPajama,
@@ -17,36 +17,20 @@ import {
   type LookField,
   type OptionField,
 } from "@/lib/avatars/look"
+import { avatarNames, colorLabel, optionLabel } from "@/lib/avatars/names"
 import { studioPlacement } from "@/lib/avatars/placement"
+import { HeartDrift } from "./HeartDrift"
 import { UndoIcon } from "./icons"
 import { useSky } from "./useSky"
 import { viewNow } from "./useStaging"
+import { studioTexts } from "./texts"
 
-const FIELD_NAMES: Record<LookField, string> = {
-  shape: "Forma",
-  skin: "Tono de piel",
-  eyes: "Ojos",
-  eyeColor: "Color de ojos",
-  brows: "Cejas",
-  extra: "Detalles",
-  hairColor: "Color",
-  hair: "Peinado",
-  top: "Color principal",
-  outfit: "Prenda",
-  print: "Estampado",
-  bottom: "Pantalón",
-  shoes: "Zapatos",
-  accent: "Color de los detalles",
-  hat: "En la cabeza",
-  glasses: "Gafas",
-  neck: "En el cuello",
-}
 /** Cada pestaña y el gesto con el que el avatar la recibe. */
-const GROUPS: { id: string; name: string; fields: LookField[]; greets: MoveName }[] = [
-  { id: "cara", name: "Cara", fields: ["shape", "skin", "eyes", "eyeColor", "brows", "extra"], greets: "enamorado" },
-  { id: "pelo", name: "Pelo", fields: ["hairColor", "hair"], greets: "vuelta" },
-  { id: "ropa", name: "Ropa", fields: ["top", "outfit", "print", "bottom", "shoes"], greets: "estrenar" },
-  { id: "accesorios", name: "Accesorios", fields: ["accent", "hat", "glasses", "neck"], greets: "pensar" },
+const GROUPS: { id: keyof (typeof studioTexts)["es"]["groups"]; fields: LookField[]; greets: MoveName }[] = [
+  { id: "cara", fields: ["shape", "skin", "eyes", "eyeColor", "brows", "extra"], greets: "enamorado" },
+  { id: "pelo", fields: ["hairColor", "hair"], greets: "vuelta" },
+  { id: "ropa", fields: ["top", "outfit", "print", "bottom", "shoes"], greets: "estrenar" },
+  { id: "accesorios", fields: ["accent", "hat", "glasses", "neck"], greets: "pensar" },
 ]
 /** Qué parte del cuerpo enseña cada miniatura: [altura del centro, alto visible, giro]. */
 const CLOSE_UPS: Record<OptionField, [center: number, tall: number, yaw: number]> = {
@@ -76,6 +60,8 @@ interface Props {
 
 export function AvatarStudio({ look, changed, onWear, onUndo, onSave, onOverScene }: Props) {
   const { troupe, status, wearSaved } = useTheater()
+  const t = useTexts(studioTexts)
+  const language = useLanguage()
   const platform = useRef<HTMLDivElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const [saving, setSaving] = useState(false)
@@ -119,8 +105,8 @@ export function AvatarStudio({ look, changed, onWear, onUndo, onSave, onOverScen
       await onSave(look)
     } catch (error) {
       console.error("No se pudo guardar el avatar:", error)
-      toast.error("No se pudo guardar tu avatar", {
-        description: "Tus cambios siguen aquí. Revisa tu conexión y vuelve a intentar.",
+      toast.error(t.saveFailed, {
+        description: t.saveFailedHint,
       })
       setSaving(false)
     }
@@ -130,11 +116,12 @@ export function AvatarStudio({ look, changed, onWear, onUndo, onSave, onOverScen
 
   return (
     <div className="studio">
+      <HeartDrift where="page" />
       <div ref={platform} className="studio-platform">
         <div className="studio-disc" />
         {status === "ready" && (
           <label className="studio-turn">
-            <span className="sr-only">Girar el avatar</span>
+            <span className="sr-only">{t.turn}</span>
             <input
               type="range"
               min={-180}
@@ -148,21 +135,21 @@ export function AvatarStudio({ look, changed, onWear, onUndo, onSave, onOverScen
 
       <div className="studio-closet">
         <h1 ref={heading} tabIndex={-1}>
-          Tu avatar
+          {t.title}
         </h1>
         {status === "unavailable" && (
           <p className="studio-note">
-            Este navegador no puede mostrar los avatares en 3D, pero lo que elijas se verá en el teléfono de tu pareja.
+            {t.no3D}
           </p>
         )}
         <Tabs.Root
           defaultValue="cara"
           onValueChange={(id) => troupe.act("me", GROUPS.find((group) => group.id === id)!.greets, { thenRest: true })}
         >
-          <Tabs.List className="studio-tabs" aria-label="Partes del avatar">
-            {GROUPS.map(({ id, name }) => (
+          <Tabs.List className="studio-tabs" aria-label={t.parts}>
+            {GROUPS.map(({ id }) => (
               <Tabs.Trigger key={id} value={id}>
-                {name}
+                {t.groups[id]}
               </Tabs.Trigger>
             ))}
           </Tabs.List>
@@ -172,10 +159,10 @@ export function AvatarStudio({ look, changed, onWear, onUndo, onSave, onOverScen
                 .filter((field) => !hidden.has(field))
                 .map((field) => (
                   <section key={field} aria-labelledby={`studio-${field}`}>
-                    <h2 id={`studio-${field}`}>{FIELD_NAMES[field]}</h2>
+                    <h2 id={`studio-${field}`}>{avatarNames[language].fields[field]}</h2>
                     {isOption(field) ? (
                       <div className="studio-grid">
-                        {Object.entries(OPTIONS[field]).map(([value, label]) => (
+                        {OPTIONS[field].map((value) => (
                           <button
                             key={value}
                             type="button"
@@ -183,7 +170,7 @@ export function AvatarStudio({ look, changed, onWear, onUndo, onSave, onOverScen
                             onClick={() => wear({ ...look, [field]: value }, field)}
                           >
                             <Thumbnail look={look} field={field} value={value} />
-                            {label}
+                            {optionLabel(field, value, language)}
                           </button>
                         ))}
                       </div>
@@ -193,7 +180,7 @@ export function AvatarStudio({ look, changed, onWear, onUndo, onSave, onOverScen
                   </section>
                 ))}
               {id === "accesorios" && isPajama(look.outfit) && (
-                <p className="studio-note">Con la pijama puesta, la capucha ocupa el lugar del gorro.</p>
+                <p className="studio-note">{t.hoodNote}</p>
               )}
             </Tabs.Content>
           ))}
@@ -201,16 +188,16 @@ export function AvatarStudio({ look, changed, onWear, onUndo, onSave, onOverScen
 
         <div className="diary-actions studio-actions">
           <button type="button" className="diary-main" aria-busy={saving} disabled={saving} onClick={() => void save()}>
-            {saving ? "Guardando…" : "Guardar avatar"}
+            {saving ? t.saving : t.save}
           </button>
           <button type="button" className="diary-quiet" onClick={() => wear(surpriseLook(), "todo")}>
-            Sorpréndeme
+            {t.surprise}
           </button>
           <button
             type="button"
             className="diary-round"
-            aria-label="Deshacer el último cambio"
-            title="Deshacer"
+            aria-label={t.undoLabel}
+            title={t.undo}
             disabled={!changed}
             onClick={undo}
           >
@@ -222,21 +209,24 @@ export function AvatarStudio({ look, changed, onWear, onUndo, onSave, onOverScen
   )
 }
 
-const Swatches = ({ look, field, onPick }: { look: Look; field: ColorField; onPick(value: string): void }) => (
+function Swatches({ look, field, onPick }: { look: Look; field: ColorField; onPick(value: string): void }) {
+  const language = useLanguage()
+  return (
   <div className="studio-colors">
     {Object.entries(PALETTES[field]).map(([value, color]) => (
       <button
         key={value}
         type="button"
         style={{ background: color }}
-        aria-label={colorLabel(value)}
-        title={colorLabel(value)}
+        aria-label={colorLabel(value, language)}
+        title={colorLabel(value, language)}
         aria-pressed={look[field] === value}
         onClick={() => onPick(value)}
       />
     ))}
   </div>
-)
+  )
+}
 
 /** El mismo avatar con solo esa cosa cambiada. */
 const Thumbnail = memo(function Thumbnail({ look, field, value }: { look: Look; field: OptionField; value: string }) {

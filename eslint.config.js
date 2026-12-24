@@ -4,6 +4,16 @@ import reactHooks from "eslint-plugin-react-hooks";
 import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
+const WORDS = "/[a-záéíóúñ]{2,}/i";
+const message = "Los textos visibles van en el diccionario (texts.ts) para que salgan en español y en inglés.";
+const looseTexts = [
+  `JSXText[value=${WORDS}]`,
+  `JSXAttribute[name.name=/^(aria-label|title|placeholder|alt)$/] > Literal[value=${WORDS}]`,
+  `JSXElement > JSXExpressionContainer > :matches(ConditionalExpression, LogicalExpression) > Literal[value=${WORDS}]`,
+  `CallExpression[callee.object.name="toast"] > Literal[value=${WORDS}]`,
+  `CallExpression[callee.name="toast"] > Literal[value=${WORDS}]`,
+].map((selector) => ({ selector, message }));
+
 export default tseslint.config(
   { ignores: ["dist"] },
   {
@@ -25,5 +35,16 @@ export default tseslint.config(
       ],
       "@typescript-eslint/no-unused-vars": "off",
     },
+  },
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: [
+      "src/components/ui/**",
+      // nadie las usa: si vuelven, que sea con sus textos traducidos
+      "src/components/LoveNoteModal.tsx",
+      "src/components/HandwritingPreview.tsx",
+      "src/pages/ImageModal.tsx",
+    ],
+    rules: { "no-restricted-syntax": ["error", ...looseTexts] },
   }
 );

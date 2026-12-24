@@ -4,7 +4,9 @@ import { motion } from "framer-motion"
 import { Check } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import type { RendererProps } from "./shared"
+import { useBothLanguages, type RendererProps } from "./shared"
+import { useTexts } from "@/hooks/useLanguage"
+import { surpriseTexts } from "../texts"
 
 const shuffleWord = (w: string): string => {
   const a = w.split("")
@@ -18,6 +20,8 @@ const shuffleWord = (w: string): string => {
 
 /** Ordena la palabra. Practica el idioma que el usuario aprende. */
 export const ScrambleRenderer: React.FC<RendererProps> = ({ content, onComplete, learningLanguage }) => {
+  const t = useTexts(surpriseTexts)
+  const [first, second] = useBothLanguages()
   const [value, setValue] = useState("")
   const [solved, setSolved] = useState(false)
   const [wrong, setWrong] = useState(false)
@@ -48,7 +52,7 @@ export const ScrambleRenderer: React.FC<RendererProps> = ({ content, onComplete,
     <div className="space-y-4 text-center">
       <div className="text-4xl">🔤</div>
       <p className="text-sm text-gray-500">
-        {hint.es} · {hint.en}
+        {hint[first]} · {hint[second]}
       </p>
 
       <div className="flex flex-wrap justify-center gap-1.5">
@@ -71,10 +75,11 @@ export const ScrambleRenderer: React.FC<RendererProps> = ({ content, onComplete,
             value={value}
             onChange={(e) => setValue(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && check()}
-            placeholder="Tu respuesta…"
+            placeholder={t.yourAnswer}
+            aria-label={t.yourAnswer}
             className={`max-w-[12rem] rounded-full text-center ${wrong ? "border-red-400" : "border-pink-200"}`}
           />
-          <Button onClick={check} className="rounded-full bg-gradient-to-r from-rose-500 to-pink-500">
+          <Button onClick={check} aria-label={t.check} className="rounded-full bg-gradient-to-r from-rose-500 to-pink-500">
             <Check className="h-4 w-4" />
           </Button>
         </motion.div>
@@ -86,7 +91,7 @@ export const ScrambleRenderer: React.FC<RendererProps> = ({ content, onComplete,
 
       {!solved && (
         <button type="button" onClick={giveUp} className="text-xs text-gray-400 underline">
-          Rendirme
+          {t.giveUp}
         </button>
       )}
     </div>

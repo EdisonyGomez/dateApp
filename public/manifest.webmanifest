@@ -1,7 +1,7 @@
 {
-  "name": "Couples Diary",
+  "name": "M.Y. Diary",
   "short_name": "Diary",
-  "description": "A beautiful diary & calendar app for couples.",
+  "description": "Un diario para dos: cartas, fotos, planes y juegos de pareja. A diary for two.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

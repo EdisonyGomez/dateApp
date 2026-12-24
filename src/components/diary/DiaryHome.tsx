@@ -1,35 +1,32 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from "react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type MutableRefObject } from "react"
 import { Link } from "react-router-dom"
 import { toast } from "sonner"
 import { useTheater } from "@/components/avatars/theater"
 import { useCouple } from "@/hooks/useCouple"
 import { useDiaryEntries } from "@/hooks/useDiaryEntries"
 import { useGestures } from "@/hooks/useGestures"
+import { useLanguage, useTexts } from "@/hooks/useLanguage"
 import { openSurprise } from "@/lib/dailySurprise/opener"
 import { greeting, partOfDay } from "@/lib/diary/clock"
 import { receivedText, SCENES, sentText, type SceneKind } from "@/lib/diary/gestures"
-import { dayLabel, filterLetters, groupByDay, hasFilters, latestNews, NO_FILTERS, sortLetters, type Letter, type LetterFilters } from "@/lib/diary/letters"
+import { dayLabel, filterLetters, groupByDay, hasFilters, latestNews, NO_FILTERS, sortLetters, titleOf, type Letter, type LetterFilters } from "@/lib/diary/letters"
 import { feelingOf, moodLabel, moodsIn } from "@/lib/diary/moods"
+import { letterTexts } from "@/lib/diary/texts"
+import { textsNow } from "@/lib/i18n"
 import { pathTo } from "@/lib/diary/views"
 import { PAGE_SIZE, type Browsing, type Entrance } from "./browsing"
 import { DeleteLetterDialog } from "./DeleteLetterDialog"
+import { HeartDrift } from "./HeartDrift"
 import { CloseIcon, RefreshIcon } from "./icons"
 import { LetterCard } from "./LetterCard"
 import { LetterSearch } from "./LetterSearch"
 import { PaperScene, type SceneRef } from "./PaperScene"
 import { useSky } from "./useSky"
 import { useStaging } from "./useStaging"
-
-const GIFTS: Record<SceneKind, { label: string; line: string }> = {
-  abrazo: { label: "Abrazo", line: "Un abrazo para ti" },
-  beso: { label: "Beso", line: "Te mando un besito" },
-  baile: { label: "Baile", line: "¡Esta es nuestra canción!" },
-  choque: { label: "Chócala", line: "¡Esa!" },
-}
+import { homeTexts } from "./texts"
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches
 const toTop = () => scrollTo({ top: 0, behavior: calm() ? "auto" : "smooth" })
-const letterCount = (count: number) => (count === 1 ? "1 carta" : `${count} cartas`)
 
 interface Props {
   entrance: Entrance
@@ -49,6 +46,8 @@ interface Props {
 export function DiaryHome(props: Props) {
   const { entrance, hour, today, browsing, onBrowse, searching, onCloseSearch, onEdit, onOverScene, scroll } = props
   const { filters, mode, shown } = browsing
+  const t = useTexts(homeTexts)
+  const language = useLanguage()
   const { troupe, status } = useTheater()
   const { me, partner, loading: coupleLoading } = useCouple()
   const { entries, loading, failed, refreshing, refreshEntries, deleteEntry } = useDiaryEntries()
@@ -61,6 +60,8 @@ export function DiaryHome(props: Props) {
   const [mailed, setMailed] = useState(false)
   const [opened, setOpened] = useState(false)
   const [sending, setSending] = useState<SceneKind | null>(null)
+  /** cada gesto suelta una bandada de corazones al fondo */
+  const [cheers, cheer] = useReducer((count: number) => count + 1, 0)
   const [doomed, setDoomed] = useState<Letter | null>(null)
 
   const found = useMemo(() => sortLetters(filterLetters<Letter>(entries, filters)), [entries, filters])
@@ -91,15 +92,15 @@ export function DiaryHome(props: Props) {
         await troupe.deliver(goHome(true), {
           isPrivate: entrance.isPrivate,
           text: entrance.isPrivate
-            ? "Esta queda guardada solo para mí"
+            ? t.keptForMe
             : partner
-              ? `¡Carta para ${partner.name}!`
-              : "¡Carta guardada!",
-          reply: entrance.isPrivate ? "Aquí estoy si quieres contarme" : "La leo ya mismo",
+              ? t.letterFor(partner.name)
+              : t.letterKept,
+          reply: entrance.isPrivate ? t.hereForYou : t.readingNow,
           onArrive: () => setMailed(true),
         })
         setMailed(false)
-      } else if (entrance.kind === "avatar" && partner) await troupe.together("choque", "me", "¿Qué tal me veo?", goHome(true))
+      } else if (entrance.kind === "avatar" && partner) await troupe.together("choque", "me", t.howDoILook, goHome(true))
       else if (entrance.kind === "back") troupe.live(goHome(true))
       else await troupe.greet(goHome(true))
       if (current) setOpened(true)
@@ -118,16 +119,17 @@ export function DiaryHome(props: Props) {
   const playArrivals = async () => {
     const [next] = arrivals
     if (!next || !partner || !opened || playing.current) return
-    const text = receivedText(next.kind, next.times, partner.name)
+    const text = receivedText(next.kind, next.times, partner.name, language)
     if (status === "ready") {
       if (searching || !isHome()) {
         const key = next.ids.join()
         if (announced.current.has(key)) return
         announced.current.add(key)
-        toast(text, { action: { label: "Ver", onClick: () => (onCloseSearch(), toTop()) } })
+        toast(text, { action: { label: t.see, onClick: () => (onCloseSearch(), toTop()) } })
         return
       }
       playing.current = true
+      cheer()
       const complete = await troupe.together(next.kind, "partner", text, goHome())
       playing.current = false
       if (!complete) return
@@ -142,14 +144,15 @@ export function DiaryHome(props: Props) {
   const give = async (kind: SceneKind) => {
     if (!partner || sending) return
     if (scrollY > 60) toTop()
-    void troupe.together(kind, "me", GIFTS[kind].line, goHome()).then(() => playArrivals())
+    cheer()
+    void troupe.together(kind, "me", t.gifts[kind].line, goHome()).then(() => playArrivals())
     setSending(kind)
     try {
       await send(kind)
-      toast.success(sentText(kind, partner.name))
+      toast.success(sentText(kind, partner.name, language))
     } catch (error) {
       console.error("No se pudo mandar el gesto:", error)
-      toast.error("No se pudo mandar. Revisa tu conexión e inténtalo de nuevo.")
+      toast.error(t.giftFailed)
     } finally {
       setSending(null)
     }
@@ -184,7 +187,7 @@ export function DiaryHome(props: Props) {
       const any = found.length > 0
       troupe.act("me", filters.mood ? feelingOf(filters.mood) : any ? "feliz" : "triste")
       troupe.act("partner", filters.mood ? feelingOf(filters.mood) : any ? "emocionado" : "pensar")
-      troupe.say("me", any ? letterCount(found.length) : "No la encuentro", 2.4)
+      troupe.say("me", any ? textsNow(letterTexts).count(found.length) : textsNow(homeTexts).notFound, 2.4)
     }, 350)
     return () => clearTimeout(timer)
   }, [troupe, searching, filtering, filters, found.length])
@@ -209,10 +212,10 @@ export function DiaryHome(props: Props) {
   const refresh = async () => {
     try {
       await refreshEntries()
-      toast.success("El diario está al día")
+      toast.success(t.upToDate)
     } catch (error) {
       console.error("No se pudieron traer las cartas:", error)
-      toast.error("No se pudo actualizar. Revisa tu conexión e inténtalo de nuevo.")
+      toast.error(t.refreshFailed)
     }
   }
 
@@ -220,13 +223,14 @@ export function DiaryHome(props: Props) {
     if (!hearts.given.has(letter.id)) {
       const { left, top, width } = button.getBoundingClientRect()
       troupe.hearts(left + width / 2, top + scrollY)
+      cheer()
       troupe.act("partner", "enamorado", { thenRest: true })
     }
     try {
       await heart(letter)
     } catch (error) {
       console.error("No se pudo mandar el corazón:", error)
-      toast.error("No se pudo mandar el corazón. Inténtalo de nuevo.")
+      toast.error(t.heartFailed)
     }
   }
 
@@ -239,10 +243,10 @@ export function DiaryHome(props: Props) {
     heading.current?.focus({ preventScroll: true })
     try {
       await deleteEntry(letter.id)
-      toast.success("Carta borrada")
+      toast.success(t.letterDeleted)
     } catch (error) {
       console.error("No se pudo borrar la carta:", error)
-      toast.error("No se pudo borrar. La carta sigue en el diario.")
+      toast.error(t.deleteFailed)
     }
   }
 
@@ -259,29 +263,31 @@ export function DiaryHome(props: Props) {
 
   const chips = [
     filters.text.trim() && { key: "text", label: `“${filters.text.trim()}”` },
-    filters.mood && { key: "mood", label: moodLabel(filters.mood) },
-    filters.day && { key: "day", label: dayLabel(filters.day, today) },
+    filters.mood && { key: "mood", label: moodLabel(filters.mood, language) },
+    filters.day && { key: "day", label: dayLabel(filters.day, today, language) },
   ].filter((chip) => !!chip)
 
   return (
     <div className="diary">
+      <HeartDrift where="page" wash cheers={cheers} />
       <PaperScene
         ref={scene}
-        greeting={`${greeting(hour)}, ${me.name}`}
-        news={coupleLoading || loading ? "" : latestNews(entries, partner, today)}
+        greeting={`${greeting(hour, language)}, ${me.name}`}
+        news={coupleLoading || loading ? "" : latestNews(entries, partner, today, language)}
         unfold={entrance.kind === "visit"}
         mailed={mailed}
+        cheers={cheers}
         onGift={openGift}
       />
 
       <div className="diary-page">
         {partner && (
           <div className="diary-gifts" role="group" aria-labelledby="gifts-title">
-            <p id="gifts-title">Mándale a {partner.name}</p>
+            <p id="gifts-title">{t.sendTo(partner.name)}</p>
             <div>
               {SCENES.map((kind) => (
                 <button key={kind} type="button" aria-busy={sending === kind} onClick={() => void give(kind)}>
-                  {GIFTS[kind].label}
+                  {t.gifts[kind].label}
                 </button>
               ))}
             </div>
@@ -289,33 +295,33 @@ export function DiaryHome(props: Props) {
         )}
         {!partner && !coupleLoading && (
           <div className="diary-invite">
-            <p>Vincula a tu pareja: verá tus cartas y su avatar vivirá aquí con el tuyo.</p>
+            <p>{t.invite}</p>
             <Link className="diary-main" to={pathTo("partner")}>
-              Vincular a mi pareja
+              {t.linkPartner}
             </Link>
           </div>
         )}
 
         <div className="diary-heading">
           <h2 ref={heading} tabIndex={-1}>
-            Nuestras cartas
+            {t.ourLetters}
           </h2>
           <button
             type="button"
             className="diary-round diary-tip"
-            aria-label="Traer cartas nuevas"
+            aria-label={t.refresh}
             aria-busy={refreshing}
             disabled={refreshing}
             onClick={() => void refresh()}
           >
             <RefreshIcon />
           </button>
-          <div className="diary-switch" role="group" aria-label="Forma de ver las cartas">
+          <div className="diary-switch" role="group" aria-label={t.view}>
             <button type="button" aria-pressed={mode === "thread"} onClick={() => onBrowse({ mode: "thread" })}>
-              Hilo
+              {t.thread}
             </button>
             <button type="button" aria-pressed={mode === "duet"} onClick={() => onBrowse({ mode: "duet" })}>
-              Dueto
+              {t.duet}
             </button>
           </div>
         </div>
@@ -323,49 +329,49 @@ export function DiaryHome(props: Props) {
         {chips.length > 0 && (
           <div className="diary-chips">
             {chips.map(({ key, label }) => (
-              <button key={key} type="button" aria-label={`Quitar el filtro ${label}`} onClick={() => filter({ [key]: "" })}>
+              <button key={key} type="button" aria-label={t.removeFilter(label)} onClick={() => filter({ [key]: "" })}>
                 {label} <CloseIcon />
               </button>
             ))}
           </div>
         )}
         <p className="sr-only" role="status">
-          {filtering && letterCount(found.length)}
+          {filtering && letterTexts[language].count(found.length)}
         </p>
 
         <div ref={list} className="diary-letters" data-mode={mode} aria-busy={loading}>
-          {loading && <LettersOnTheWay />}
+          {loading && <LettersOnTheWay>{t.loading}</LettersOnTheWay>}
           {failed && (
             <div className="diary-empty">
-              <h3>No se pudieron traer las cartas</h3>
-              <p>Siguen guardadas. Revisa tu conexión y vuelve a intentar.</p>
+              <h3>{t.failed}</h3>
+              <p>{t.failedHint}</p>
               <button type="button" className="diary-main" disabled={refreshing} onClick={() => void refresh()}>
-                Volver a intentar
+                {t.retry}
               </button>
             </div>
           )}
           {!loading && !failed && found.length === 0 && (
             <div className="diary-empty">
-              <h3>{filtering ? "Ninguna carta coincide" : "Aquí van sus cartas"}</h3>
+              <h3>{filtering ? t.noMatch : t.empty}</h3>
               <p>
                 {filtering
-                  ? "Prueba con otra palabra o quita algún filtro."
-                  : "Escribe la primera y tu avatar la lleva al buzón."}
+                  ? t.noMatchHint
+                  : t.emptyHint}
               </p>
               {filtering ? (
                 <button type="button" className="diary-quiet" onClick={() => filter(NO_FILTERS)}>
-                  Quitar filtros
+                  {t.clearFilters}
                 </button>
               ) : (
                 <Link className="diary-main" to={pathTo("write")}>
-                  Escribir la primera
+                  {t.writeFirst}
                 </Link>
               )}
             </div>
           )}
           {days.map(({ day, letters }) => (
             <section key={day} className="diary-day">
-              <h3>{dayLabel(day, today)}</h3>
+              <h3>{dayLabel(day, today, language)}</h3>
               <div className="diary-row">
                 {letters.map((letter) => {
                   const isMine = letter.userId === me.id
@@ -391,10 +397,10 @@ export function DiaryHome(props: Props) {
           {found.length > shown && (
             <div className="diary-older">
               <button type="button" className="diary-quiet" onClick={() => onBrowse({ shown: shown + PAGE_SIZE })}>
-                Ver cartas anteriores
+                {t.older}
               </button>
               <p>
-                {shown} de {found.length}
+                {t.shown(shown, found.length)}
               </p>
             </div>
           )}
@@ -413,14 +419,14 @@ export function DiaryHome(props: Props) {
           onWatch={(field) => troupe.watch(field)}
         />
       )}
-      {doomed && <DeleteLetterDialog title={doomed.title} onAnswer={(confirmed) => void answerDelete(confirmed)} />}
+      {doomed && <DeleteLetterDialog title={titleOf(doomed, language)} onAnswer={(confirmed) => void answerDelete(confirmed)} />}
     </div>
   )
 }
 
-const LettersOnTheWay = () => (
+const LettersOnTheWay = ({ children }: { children: string }) => (
   <div className="diary-ghosts">
-    <p role="status">Trayendo las cartas…</p>
+    <p role="status">{children}</p>
     <div data-by="partner" />
     <div data-by="me" />
   </div>

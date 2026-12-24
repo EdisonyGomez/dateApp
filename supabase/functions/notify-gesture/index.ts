@@ -12,6 +12,7 @@
  */
 
 import { createClient } from "npm:@supabase/supabase-js@2"
+import { languageOf } from "../_shared/language.ts"
 import { pushToUser } from "../_shared/push.ts"
 import { gestureMessage } from "./message.ts"
 
@@ -57,7 +58,8 @@ Deno.serve(async (req) => {
       diary_entries: { title: string } | null
       sender: { name: string | null } | null
     }
-    const message = gestureMessage({ author: sender?.name ?? "", kind, letter: diary_entries?.title })
+    const language = await languageOf(admin, recipient_id)
+    const message = gestureMessage({ author: sender?.name ?? "", kind, letter: diary_entries?.title, language })
     return json({ sent: await pushToUser(admin, recipient_id, message) })
   } catch (err) {
     if (err instanceof SyntaxError) return json({ error: "bad request" }, 400)

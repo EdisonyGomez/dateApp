@@ -3,6 +3,8 @@ import { useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
 import { X, Plus } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { useTexts } from "@/hooks/useLanguage"
+import { profileTexts } from "./texts"
 
 /* ───────── Chips: agregar (Enter/coma) y quitar por ítem ───────── */
 
@@ -19,10 +21,11 @@ export const ChipListEditor: React.FC<ChipListEditorProps> = ({
   items,
   editable,
   onChange,
-  placeholder = "Agregar…",
+  placeholder,
   chipClass,
   ring,
 }) => {
+  const t = useTexts(profileTexts)
   const [draft, setDraft] = useState("")
 
   const add = () => {
@@ -48,7 +51,7 @@ export const ChipListEditor: React.FC<ChipListEditorProps> = ({
           >
             {it}
             {editable && (
-              <button type="button" onClick={() => remove(i)} className="opacity-70 transition hover:opacity-100" aria-label={`Quitar ${it}`}>
+              <button type="button" onClick={() => remove(i)} className="opacity-70 transition hover:opacity-100" aria-label={t.remove(it)}>
                 <X className="h-3 w-3" />
               </button>
             )}
@@ -68,13 +71,13 @@ export const ChipListEditor: React.FC<ChipListEditorProps> = ({
               }
             }}
             onBlur={add}
-            placeholder={placeholder}
+            placeholder={placeholder ?? t.addHint}
             className={cn(
               "min-w-[8rem] rounded-full border border-white/25 bg-white/10 px-3 py-1 text-sm text-white outline-none placeholder:text-white/45 focus-visible:ring-2",
               ring,
             )}
           />
-          <button type="button" onClick={add} className="grid h-7 w-7 place-items-center rounded-full bg-white/15 text-white hover:bg-white/25" aria-label="Agregar">
+          <button type="button" onClick={add} className="grid h-7 w-7 place-items-center rounded-full bg-white/15 text-white hover:bg-white/25" aria-label={t.add}>
             <Plus className="h-4 w-4" />
           </button>
         </div>
@@ -105,7 +108,7 @@ export const InlineText: React.FC<InlineTextProps> = ({ value, editable, onChang
       onChange={(e) => onChange?.(e.target.value)}
       placeholder={placeholder}
       className={cn(
-        "w-full rounded-xl border border-white/25 bg-white/10 px-3 py-2 text-white outline-none placeholder:text-white/40 focus-visible:ring-2",
+        "w-full rounded-xl border border-white/25 bg-white/10 px-3 py-2 text-white outline-none [color-scheme:dark] placeholder:text-white/40 focus-visible:ring-2",
         ring,
         className,
       )}

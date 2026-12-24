@@ -30,6 +30,9 @@ import { configToRRule, defaultRecurrence, rruleToConfig } from "@/lib/calendar/
 import { RecurrenceField } from "./RecurrenceField"
 import type { NewPlanInput, Plan } from "@/hooks/useSharedPlans"
 import { CATEGORIES, categoryOf, DEFAULT_CATEGORY_ID } from "@/lib/calendar/eventCategory"
+import { useTexts } from "@/hooks/useLanguage"
+import { categoryNames } from "@/lib/calendar/texts"
+import { calendarTexts } from "./texts"
 
 interface PlanFormProps {
   onSubmit: (input: NewPlanInput) => Promise<boolean>
@@ -40,14 +43,9 @@ interface PlanFormProps {
   prefill?: { date?: string; time?: string } | null
 }
 
-const REMINDER_OPTIONS = [
-  { label: "No reminder", value: "none" },
-  { label: "At time of event", value: "0" },
-  { label: "10 minutes before", value: "10" },
-  { label: "30 minutes before", value: "30" },
-  { label: "1 hour before", value: "60" },
-  { label: "1 day before", value: "1440" },
-]
+/** minutos antes; null = sin recordatorio */
+const REMINDERS = [null, 0, 10, 30, 60, 1440]
+const reminderValue = (minutes: number | null) => (minutes === null ? "none" : String(minutes))
 
 /** Control segmentado tipo pill (Evento/Tarea, Individual/Juntos). */
 function Segmented<T extends string>({
@@ -89,6 +87,8 @@ function Segmented<T extends string>({
 }
 
 export const PlanForm: React.FC<PlanFormProps> = ({ onSubmit, onCancel, initial, prefill }) => {
+  const t = useTexts(calendarTexts)
+  const categories = useTexts(categoryNames)
   const [form, setForm] = useState(() =>
     initial
       ? {
@@ -101,7 +101,7 @@ export const PlanForm: React.FC<PlanFormProps> = ({ onSubmit, onCancel, initial,
           location: initial.location ?? "",
           is_task: initial.is_task,
           all_day: initial.all_day,
-          reminder: initial.reminder_minutes === null ? "none" : String(initial.reminder_minutes),
+          reminder: reminderValue(initial.reminder_minutes),
           category: initial.category,
           plan_type: initial.plan_type,
         }
@@ -131,11 +131,11 @@ export const PlanForm: React.FC<PlanFormProps> = ({ onSubmit, onCancel, initial,
 
   const handleSubmit = async () => {
     if (!form.title.trim() || !form.date) {
-      toast.error("Please add at least a title and a date")
+      toast.error(t.missing)
       return
     }
     if (!repeating && form.end_date && toDateKey(form.end_date) < toDateKey(form.date)) {
-      toast.error("The end date can't be before the start")
+      toast.error(t.endBeforeStart)
       return
     }
 
@@ -176,18 +176,18 @@ export const PlanForm: React.FC<PlanFormProps> = ({ onSubmit, onCancel, initial,
           <CalendarHeart className="h-7 w-7 text-rose-500" />
           {isEditing
             ? form.is_task
-              ? "Edit task"
-              : "Edit plan"
+              ? t.editTask
+              : t.editPlan
             : form.is_task
-              ? "New task"
-              : "New plan"}
+              ? t.newTask
+              : t.newPlan}
         </h3>
         <Button
           variant="ghost"
           onClick={onCancel}
           className="rounded-xl text-gray-500 hover:bg-pink-50"
         >
-          Cancel
+          {t.cancel}
         </Button>
       </div>
 
@@ -196,17 +196,17 @@ export const PlanForm: React.FC<PlanFormProps> = ({ onSubmit, onCancel, initial,
         value={form.is_task ? "task" : "event"}
         onChange={(v) => set({ is_task: v === "task" })}
         options={[
-          { value: "event", label: "Event", icon: <CalendarDays className="h-4 w-4" /> },
-          { value: "task", label: "Task", icon: <ListTodo className="h-4 w-4" /> },
+          { value: "event", label: t.event, icon: <CalendarDays className="h-4 w-4" /> },
+          { value: "task", label: t.task, icon: <ListTodo className="h-4 w-4" /> },
         ]}
       />
 
-      <div className="space-y-5 rounded-3xl border border-pink-100 bg-white/60 p-5 shadow-sm backdrop-blur-sm">
+      <div className="space-y-5 rounded-3xl border border-pink-100 bg-white/60 p-4 shadow-sm backdrop-blur-sm sm:p-5">
         {/* Título */}
         <Input
           value={form.title}
           onChange={(e) => set({ title: e.target.value })}
-          placeholder={form.is_task ? "What needs to be done?" : "Plan title…"}
+          placeholder={form.is_task ? t.taskTitle : t.planTitle}
           className="rounded-xl border-pink-200 text-lg font-medium placeholder:font-normal focus-visible:ring-rose-400"
         />
 
@@ -214,14 +214,14 @@ export const PlanForm: React.FC<PlanFormProps> = ({ onSubmit, onCancel, initial,
         <div className="flex items-center justify-between rounded-xl bg-pink-50/70 px-4 py-2.5">
           <span className="flex items-center gap-2 text-sm font-medium text-gray-600">
             <Clock className="h-4 w-4 text-rose-400" />
-            All day
+            {t.allDay}
           </span>
           <Switch checked={form.all_day} onCheckedChange={(v) => set({ all_day: v })} />
         </div>
 
         {/* Dates / times */}
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Start *">
+          <Field label={t.start}>
             <Input
               type="date"
               value={form.date}
@@ -230,7 +230,7 @@ export const PlanForm: React.FC<PlanFormProps> = ({ onSubmit, onCancel, initial,
             />
           </Field>
           {!form.all_day && (
-            <Field label="Time">
+            <Field label={t.time}>
               <Input
                 type="time"
                 value={form.time}
@@ -240,7 +240,7 @@ export const PlanForm: React.FC<PlanFormProps> = ({ onSubmit, onCancel, initial,
             </Field>
           )}
           {!repeating && (
-            <Field label="End (optional)">
+            <Field label={t.end}>
               <Input
                 type="date"
                 value={form.end_date}
@@ -251,7 +251,7 @@ export const PlanForm: React.FC<PlanFormProps> = ({ onSubmit, onCancel, initial,
             </Field>
           )}
           {!form.all_day && (
-            <Field label="End time">
+            <Field label={t.endTime}>
               <Input
                 type="time"
                 value={form.end_time}
@@ -270,7 +270,7 @@ export const PlanForm: React.FC<PlanFormProps> = ({ onSubmit, onCancel, initial,
           label={
             <span className="flex items-center gap-1.5">
               <Bell className="h-4 w-4 text-amber-500" />
-              Reminder
+              {t.reminderLabel}
             </span>
           }
         >
@@ -279,9 +279,9 @@ export const PlanForm: React.FC<PlanFormProps> = ({ onSubmit, onCancel, initial,
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {REMINDER_OPTIONS.map((o) => (
-                <SelectItem key={o.value} value={o.value}>
-                  {o.label}
+              {REMINDERS.map((minutes) => (
+                <SelectItem key={reminderValue(minutes)} value={reminderValue(minutes)}>
+                  {t.reminder(minutes)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -289,7 +289,7 @@ export const PlanForm: React.FC<PlanFormProps> = ({ onSubmit, onCancel, initial,
         </Field>
 
         {/* Categoría */}
-        <Field label="Category">
+        <Field label={t.category}>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {CATEGORIES.map((c) => {
               const Icon = c.icon
@@ -301,7 +301,7 @@ export const PlanForm: React.FC<PlanFormProps> = ({ onSubmit, onCancel, initial,
                   onClick={() => set({ category: c.id })}
                   aria-pressed={active}
                   className={cn(
-                    "flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition",
+                    "flex items-center gap-1.5 rounded-xl border px-2 py-2 text-xs font-semibold transition min-[400px]:gap-2 min-[400px]:px-3 min-[400px]:text-sm",
                     active
                       ? "shadow-sm"
                       : "border-pink-100 bg-white/60 text-gray-500 hover:border-pink-200 hover:bg-pink-50/60",
@@ -318,7 +318,7 @@ export const PlanForm: React.FC<PlanFormProps> = ({ onSubmit, onCancel, initial,
                   >
                     <Icon className="h-3.5 w-3.5" />
                   </span>
-                  <span className="truncate">{c.label}</span>
+                  <span className="truncate">{categories[c.id]}</span>
                 </button>
               )
             })}
@@ -330,36 +330,36 @@ export const PlanForm: React.FC<PlanFormProps> = ({ onSubmit, onCancel, initial,
           label={
             <span className="flex items-center gap-1.5">
               <MapPin className="h-4 w-4 text-rose-400" />
-              Location
+              {t.location}
             </span>
           }
         >
           <Input
             value={form.location}
             onChange={(e) => set({ location: e.target.value })}
-            placeholder="Restaurant, home, park…"
+            placeholder={t.locationExample}
             className="rounded-xl border-pink-200"
           />
         </Field>
 
         {/* Description */}
-        <Field label="Description">
+        <Field label={t.description}>
           <Textarea
             value={form.description}
             onChange={(e) => set({ description: e.target.value })}
-            placeholder="Details…"
+            placeholder={t.descriptionHint}
             className="min-h-[70px] rounded-xl border-pink-200"
           />
         </Field>
 
         {/* Who */}
-        <Field label="Who's it for?">
+        <Field label={t.who}>
           <Segmented
             value={form.plan_type}
             onChange={(v) => set({ plan_type: v })}
             options={[
-              { value: "individual", label: "Just me", icon: <User className="h-4 w-4" /> },
-              { value: "together", label: "Together", icon: <Users className="h-4 w-4" /> },
+              { value: "individual", label: t.justMe, icon: <User className="h-4 w-4" /> },
+              { value: "together", label: t.together, icon: <Users className="h-4 w-4" /> },
             ]}
           />
         </Field>
@@ -371,7 +371,7 @@ export const PlanForm: React.FC<PlanFormProps> = ({ onSubmit, onCancel, initial,
         className="font-quick w-full rounded-2xl bg-gradient-to-r from-rose-500 to-pink-500 py-6 text-base font-semibold shadow-lg transition-all hover:from-rose-600 hover:to-pink-600 hover:shadow-xl active:scale-[0.99]"
       >
         <Save className="mr-2 h-5 w-5" />
-        {saving ? "Saving…" : isEditing ? "Save changes" : form.is_task ? "Save task" : "Save plan"}
+        {saving ? t.saving : isEditing ? t.saveChanges : form.is_task ? t.saveTask : t.savePlan}
       </Button>
     </motion.div>
   )

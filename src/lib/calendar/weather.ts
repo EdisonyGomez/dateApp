@@ -14,21 +14,19 @@ export interface WeatherStyle {
   bg: string
   /** color de texto legible sobre ese fondo */
   fg: string
-  /** etiqueta corta en español */
-  label: string
   /** emoji para el chip */
   icon: string
 }
 
 export const WEATHER: Record<WeatherKey, WeatherStyle> = {
-  clear:  { bg: "linear-gradient(150deg,#fef9c3,#fed7aa,#fecaca)", fg: "#7c2d12", label: "Soleado",   icon: "☀️" },
-  hot:    { bg: "linear-gradient(150deg,#fca5a5,#fb923c,#ef4444)", fg: "#ffffff", label: "¡Calor!",   icon: "🥵" },
-  rain:   { bg: "linear-gradient(150deg,#93c5fd,#60a5fa,#64748b)", fg: "#0f2740", label: "Lluvia",    icon: "🌧️" },
-  storm:  { bg: "linear-gradient(150deg,#475569,#334155,#1e293b)", fg: "#e2e8f0", label: "Tormenta",  icon: "⛈️" },
-  clouds: { bg: "linear-gradient(150deg,#e0e7ff,#cbd5e1,#eef2ff)", fg: "#334155", label: "Nublado",   icon: "☁️" },
-  snow:   { bg: "linear-gradient(150deg,#e0f2fe,#dbeafe,#f8fafc)", fg: "#1e3a5f", label: "Nieve",     icon: "❄️" },
-  night:  { bg: "linear-gradient(150deg,#3730a3,#1e1b4b,#0f172a)", fg: "#e9d5ff", label: "Despejado", icon: "🌙" },
-  fog:    { bg: "linear-gradient(150deg,#cbd5e1,#e2e8f0,#cbd5e1)", fg: "#334155", label: "Niebla",    icon: "🌫️" },
+  clear:  { bg: "linear-gradient(150deg,#fef9c3,#fed7aa,#fecaca)", fg: "#7c2d12", icon: "☀️" },
+  hot:    { bg: "linear-gradient(150deg,#fca5a5,#fb923c,#ef4444)", fg: "#ffffff", icon: "🥵" },
+  rain:   { bg: "linear-gradient(150deg,#93c5fd,#60a5fa,#64748b)", fg: "#0f2740", icon: "🌧️" },
+  storm:  { bg: "linear-gradient(150deg,#475569,#334155,#1e293b)", fg: "#e2e8f0", icon: "⛈️" },
+  clouds: { bg: "linear-gradient(150deg,#e0e7ff,#cbd5e1,#eef2ff)", fg: "#334155", icon: "☁️" },
+  snow:   { bg: "linear-gradient(150deg,#e0f2fe,#dbeafe,#f8fafc)", fg: "#1e3a5f", icon: "❄️" },
+  night:  { bg: "linear-gradient(150deg,#3730a3,#1e1b4b,#0f172a)", fg: "#e9d5ff", icon: "🌙" },
+  fog:    { bg: "linear-gradient(150deg,#cbd5e1,#e2e8f0,#cbd5e1)", fg: "#334155", icon: "🌫️" },
 }
 
 /** Umbral de "sol terrible" (°C). */

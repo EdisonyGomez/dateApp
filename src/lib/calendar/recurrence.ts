@@ -12,8 +12,10 @@
  */
 
 import { RRule, RRuleSet, rrulestr, type Options } from "rrule"
-import { addDays, toDateKey } from "@/lib/date"
+import { addDays, formatKey, toDateKey, weekdayNames } from "@/lib/date"
+import type { Language } from "@/lib/i18n"
 import type { Plan } from "@/hooks/useSharedPlans"
+import { recurrenceWords } from "./texts"
 
 /* ───────── config de la UI ───────── */
 
@@ -315,55 +317,22 @@ export const upcomingOccurrences = (
   return out.sort((a, b) => a.dateKey.localeCompare(b.dateKey))
 }
 
-/** Human-readable (en) summary of the current config, for the selector. */
-export const describeRecurrence = (
-  config: RecurrenceConfig,
-  startKey: string,
-): string => {
-  const dowNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
-  const startDow = startKey
-    ? new Date(
-        Number(startKey.slice(0, 4)),
-        Number(startKey.slice(5, 7)) - 1,
-        Number(startKey.slice(8, 10)),
-      ).getDay()
-    : 0
+/** La repetición contada en una frase, para el formulario. */
+export function describeRecurrence(config: RecurrenceConfig, startKey: string, language: Language): string {
+  const words = recurrenceWords[language]
+  if (config.preset === "none") return words.never
+  if (config.preset === "weekly") return words.weekly(formatKey(startKey, { weekday: "long" }, language))
+  if (config.preset !== "custom") return words[config.preset]
 
-  switch (config.preset) {
-    case "none":
-      return "Doesn't repeat"
-    case "daily":
-      return "Every day"
-    case "weekly":
-      return `Every week on ${dowNames[startDow]}`
-    case "monthly":
-      return "Every month"
-    case "yearly":
-      return "Every year"
-    case "weekdays":
-      return "Every weekday (Mon–Fri)"
-    case "custom": {
-      const units: Record<RecurrenceUnit, string> = {
-        day: "day",
-        week: "week",
-        month: "month",
-        year: "year",
-      }
-      const n = config.interval
-      const unit = units[config.unit]
-      const plural = n > 1 ? `${n} ${unit}s` : unit
-      let base = `Every ${plural}`
-      if (config.unit === "week" && config.weekdays.length > 0) {
-        const days = config.weekdays
-          .slice()
-          .sort()
-          .map((w) => dowNames[w].slice(0, 3))
-          .join(", ")
-        base += ` on ${days}`
-      }
-      if (config.end.mode === "onDate" && config.end.date) base += `, until ${config.end.date}`
-      else if (config.end.mode === "after") base += `, ${config.end.count} times`
-      return base
-    }
-  }
+  const { interval, unit, weekdays, end } = config
+  const names = weekdayNames(language, "short")
+  const days = unit === "week" ? [...weekdays].sort().map((day) => names[day]) : []
+  return [
+    words.every(interval, unit),
+    days.length > 0 ? words.on(days) : "",
+    end.mode === "onDate" && end.date
+      ? words.until(formatKey(end.date, { day: "numeric", month: "long", year: "numeric" }, language))
+      : "",
+    end.mode === "after" ? words.times(end.count) : "",
+  ].join("")
 }

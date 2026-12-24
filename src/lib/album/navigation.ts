@@ -6,6 +6,9 @@
  * página impar a la izquierda y la par siguiente a la derecha.
  */
 
+import type { Language } from "@/lib/i18n"
+import { albumWords } from "./texts"
+
 export interface BookPosition {
   open: boolean
   /** página que se está mirando; a dos páginas, una de las dos visibles */
@@ -55,8 +58,8 @@ export function previous(position: BookPosition, book: BookShape): BookPosition 
   return first ? openAt(first - 1, book) : CLOSED
 }
 
-export function positionLabel(position: BookPosition, book: BookShape): string {
+export function positionLabel(position: BookPosition, book: BookShape, language: Language): string {
+  const { closed, position: at } = albumWords[language]
   const seen = visiblePages(position, book).map((page) => page + 1)
-  if (seen.length === 0) return "Álbum cerrado"
-  return `${seen.length > 1 ? "Páginas" : "Página"} ${seen.join(" y ")} de ${book.pages}`
+  return seen.length === 0 ? closed : at(seen, book.pages)
 }

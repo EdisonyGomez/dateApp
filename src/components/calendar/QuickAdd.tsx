@@ -8,6 +8,9 @@ import { todayKey } from "@/lib/date"
 import { CATEGORIES, categoryOf, DEFAULT_CATEGORY_ID } from "@/lib/calendar/eventCategory"
 import type { CategoryId } from "@/lib/calendar/eventCategory"
 import type { NewPlanInput } from "@/hooks/useSharedPlans"
+import { useTexts } from "@/hooks/useLanguage"
+import { categoryNames } from "@/lib/calendar/texts"
+import { calendarTexts } from "./texts"
 
 interface QuickAddProps {
   /** normalmente addPlan; crea el evento con defaults sensatos */
@@ -25,6 +28,8 @@ interface QuickAddProps {
  *  Para algo más fino (hora, recurrencia, tarea) → "More options" abre PlanForm.
  */
 export const QuickAdd: React.FC<QuickAddProps> = ({ onAdd, onMore }) => {
+  const t = useTexts(calendarTexts)
+  const categories = useTexts(categoryNames)
   const [title, setTitle] = useState("")
   const [category, setCategory] = useState<CategoryId>(DEFAULT_CATEGORY_ID)
   const [saving, setSaving] = useState(false)
@@ -32,12 +37,12 @@ export const QuickAdd: React.FC<QuickAddProps> = ({ onAdd, onMore }) => {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    const t = title.trim()
-    if (!t || saving) return
+    const name = title.trim()
+    if (!name || saving) return
     const cat = categoryOf(category)
     setSaving(true)
     const ok = await onAdd({
-      title: t,
+      title: name,
       description: "",
       date: todayKey(),
       end_date: null,
@@ -63,8 +68,8 @@ export const QuickAdd: React.FC<QuickAddProps> = ({ onAdd, onMore }) => {
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="Quick add for today…"
-          aria-label="Quick add event title"
+          placeholder={t.quickAdd}
+          aria-label={t.quickAddLabel}
           className="min-w-0 flex-1 bg-transparent py-2 text-sm text-gray-800 outline-none placeholder:text-gray-400"
         />
         <Button
@@ -96,7 +101,8 @@ export const QuickAdd: React.FC<QuickAddProps> = ({ onAdd, onMore }) => {
                     type="button"
                     onClick={() => setCategory(c.id)}
                     aria-pressed={active}
-                    title={c.label}
+                    title={categories[c.id]}
+                    aria-label={categories[c.id]}
                     className={cn(
                       "grid h-7 w-7 shrink-0 place-items-center rounded-lg transition",
                       active ? "scale-105 shadow-sm" : "opacity-60 hover:opacity-100",
@@ -112,7 +118,7 @@ export const QuickAdd: React.FC<QuickAddProps> = ({ onAdd, onMore }) => {
                 onClick={onMore}
                 className="ml-auto shrink-0 whitespace-nowrap rounded-lg px-2 py-1 text-xs font-semibold text-rose-500 hover:bg-pink-50"
               >
-                More options
+                {t.moreOptions}
               </button>
             </div>
           </motion.div>

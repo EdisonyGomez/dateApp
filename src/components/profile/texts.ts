@@ -1,0 +1,111 @@
+/** Los textos del perfil que se abre al tocar la foto de una persona. */
+
+import { defineTexts } from "@/lib/i18n"
+
+export const profileTexts = defineTexts({
+  es: {
+    profileOf: (name: string | undefined) => (name ? `Perfil de ${name}` : "Perfil de tu pareja"),
+    description: "Información, gustos e historia.",
+    close: "Cerrar",
+    someone: "Usuario",
+    yourName: "Tu nombre",
+    profession: "Profesión",
+    themes: { china: "China", colombia: "Colombia", default: "Romántico" },
+
+    identity: "Identidad",
+    birthday: "Cumpleaños",
+    met: "Se conocieron",
+    gotchaDay: "Gotcha Day",
+
+    tastes: "Gustos y pasiones",
+    musicGenre: "Género musical",
+    musicGenreExample: "Pop, C-pop…",
+    us: "Nosotros",
+    ourStory: "Nuestra historia",
+    ourStoryHint: "Cómo empezó todo…",
+    ourSong: "Nuestra canción",
+
+    /** [título, ejemplo] de cada lista */
+    lists: {
+      languages: ["Idiomas", "Español, 中文…"],
+      favorite_foods: ["Comidas favoritas", "Sushi, arepa…"],
+      hobbies: ["Pasatiempos", "Leer, bailar…"],
+      favorite_songs: ["Canciones favoritas", "Yellow — Coldplay…"],
+      favorite_movies: ["Películas favoritas", "The Notebook…"],
+      special_places: ["Lugares especiales", "Café Luna…"],
+      favorite_activities: ["Actividades juntos", "Cocinar los domingos…"],
+      dream_destinations: ["Destinos de ensueño", "Japón en primavera…"],
+      future_goals: ["Metas como pareja", "Nuestra primera casa…"],
+      love_languages: ["Lenguajes del amor", "Tiempo de calidad…"],
+      pet_names: ["Apodos cariñosos", "Mi amor…"],
+      relationship_milestones: ["Hitos de la relación", "Primer te amo…"],
+    } as Record<string, [string, string]>,
+    add: "Agregar",
+    addHint: "Agregar…",
+    remove: (item: string) => `Quitar ${item}`,
+
+    watched: "Vistas juntos 🍿",
+    moviesAndShows: "Películas y series",
+    addMovie: "Agregar peli o serie…",
+    ratings: (mine: number | null, theirs: number | null) => `Tú: ${mine ?? "—"} · Pareja: ${theirs ?? "—"}`,
+    rate: (stars: number) => `Dar ${stars} de 5`,
+    nothingWatched: "Aún nada. ¡Agreguen su primera peli juntos!",
+
+    save: "Guardar cambios",
+    noChanges: "Guardado",
+    saved: "Perfil guardado ✨",
+    saveFailed: "No se pudo guardar el perfil",
+  },
+  en: {
+    profileOf: (name) => (name ? `${name}’s profile` : "Your partner’s profile"),
+    description: "Details, tastes and story.",
+    close: "Close",
+    someone: "User",
+    yourName: "Your name",
+    profession: "Profession",
+    themes: { china: "China", colombia: "Colombia", default: "Romantic" },
+
+    identity: "About",
+    birthday: "Birthday",
+    met: "You met on",
+    gotchaDay: "Gotcha Day",
+
+    tastes: "Tastes and passions",
+    musicGenre: "Music genre",
+    musicGenreExample: "Pop, C-pop…",
+    us: "Us",
+    ourStory: "Our story",
+    ourStoryHint: "How it all began…",
+    ourSong: "Our song",
+
+    lists: {
+      languages: ["Languages", "English, 中文…"],
+      favorite_foods: ["Favorite foods", "Sushi, arepas…"],
+      hobbies: ["Hobbies", "Reading, dancing…"],
+      favorite_songs: ["Favorite songs", "Yellow — Coldplay…"],
+      favorite_movies: ["Favorite movies", "The Notebook…"],
+      special_places: ["Special places", "Café Luna…"],
+      favorite_activities: ["Things you do together", "Cooking on Sundays…"],
+      dream_destinations: ["Dream destinations", "Japan in spring…"],
+      future_goals: ["Goals as a couple", "Our first home…"],
+      love_languages: ["Love languages", "Quality time…"],
+      pet_names: ["Pet names", "My love…"],
+      relationship_milestones: ["Relationship milestones", "First I love you…"],
+    },
+    add: "Add",
+    addHint: "Add…",
+    remove: (item) => `Remove ${item}`,
+
+    watched: "Watched together 🍿",
+    moviesAndShows: "Movies and shows",
+    addMovie: "Add a movie or show…",
+    ratings: (mine, theirs) => `You: ${mine ?? "—"} · Partner: ${theirs ?? "—"}`,
+    rate: (stars) => `Give it ${stars} out of 5`,
+    nothingWatched: "Nothing yet. Add the first movie you watched together!",
+
+    save: "Save changes",
+    noChanges: "Saved",
+    saved: "Profile saved ✨",
+    saveFailed: "The profile couldn’t be saved",
+  },
+})

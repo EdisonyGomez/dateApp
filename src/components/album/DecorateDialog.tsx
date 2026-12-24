@@ -1,15 +1,17 @@
 import { useCallback, useState } from "react"
 import { Trash2 } from "lucide-react"
 import { drawFramedPhoto } from "@/lib/album/art/frames"
-import { FRAME_LABELS, STICKER_LABELS } from "@/lib/album/art/palette"
 import type { Ctx, Picture } from "@/lib/album/art/shapes"
 import { drawSticker } from "@/lib/album/art/stickers"
 import { CAPTION_MAX, FRAMES, STICKERS, type AlbumPhoto, type Frame, type Sticker } from "@/lib/album/types"
+import { useTexts } from "@/hooks/useLanguage"
+import { albumWords } from "@/lib/album/texts"
 import type { PhotoChange } from "@/lib/album/supabaseAlbum"
 import { todayKey } from "@/lib/date"
 import { AlbumDialog } from "./AlbumDialog"
 import { Choices } from "./Choices"
 import { Drawing } from "./Drawing"
+import { albumTexts } from "./texts"
 
 interface Props {
   photo: AlbumPhoto
@@ -25,6 +27,8 @@ interface Props {
 const PREVIEW = 760
 
 export function DecorateDialog({ photo, picture, onTakeOut, isCover, fullPhotoUrl, onSave, onClosed }: Props) {
+  const t = useTexts(albumTexts)
+  const words = useTexts(albumWords)
   const [draft, setDraft] = useState<PhotoChange>(photo)
   const [asCover, setAsCover] = useState(isCover)
   /** null = nunca preguntó; false = dijo que la dejaba */
@@ -57,13 +61,13 @@ export function DecorateDialog({ photo, picture, onTakeOut, isCover, fullPhotoUr
   }
 
   return (
-    <AlbumDialog title="Decorar la foto" busy={busy} onClosed={onClosed}>
+    <AlbumDialog title={t.decorateTitle} busy={busy} onClosed={onClosed}>
       {(close) => (
         <form
           className="album-dialog__body album-split"
           onSubmit={(event) => {
             event.preventDefault()
-            void run(() => onSave({ ...draft, caption }, asCover), "No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.", close)
+            void run(() => onSave({ ...draft, caption }, asCover), t.saveFailed, close)
           }}
         >
           <div className="album-preview album-cloth">
@@ -71,7 +75,7 @@ export function DecorateDialog({ photo, picture, onTakeOut, isCover, fullPhotoUr
               <Drawing width={PREVIEW} height={PREVIEW} draw={drawPreview} />
               {fullPhotoUrl && (
                 <a href={fullPhotoUrl} target="_blank" rel="noreferrer">
-                  Ver la foto completa
+                  {t.fullPhoto}
                 </a>
               )}
             </div>
@@ -79,52 +83,52 @@ export function DecorateDialog({ photo, picture, onTakeOut, isCover, fullPhotoUr
 
           <div className="album-form">
             <label className="album-field">
-              Texto
+              {t.caption}
               <input
                 type="text"
                 value={draft.caption}
                 maxLength={CAPTION_MAX}
-                placeholder="Algo que quieran recordar"
+                placeholder={t.captionHint}
                 autoComplete="off"
                 onChange={(event) => set({ caption: event.target.value })}
               />
             </label>
             <Choices
-              legend="Marco"
+              legend={t.frame}
               value={draft.frame}
               onChange={(value) => set({ frame: value })}
-              options={FRAMES.map((value) => ({ value, label: FRAME_LABELS[value], art: <FrameSample frame={value} photo={photo} picture={picture} /> }))}
+              options={FRAMES.map((value) => ({ value, label: words.frames[value], art: <FrameSample frame={value} photo={photo} picture={picture} /> }))}
             />
             <Choices<Sticker | null>
-              legend="Sticker"
+              legend={t.sticker}
               value={draft.sticker}
               onChange={(value) => set({ sticker: value })}
-              options={[null, ...STICKERS].map((value) => ({ value, label: value ? STICKER_LABELS[value] : "Ninguno", art: <StickerSample sticker={value} /> }))}
+              options={[null, ...STICKERS].map((value) => ({ value, label: value ? words.stickers[value] : t.noSticker, art: <StickerSample sticker={value} /> }))}
             />
             <label className="album-field">
-              Fecha
+              {t.date}
               <input type="date" required value={draft.takenOn} max={todayKey()} onChange={(event) => set({ takenOn: event.target.value })} />
-              <small>Las páginas van en orden de fecha.</small>
+              <small>{t.dateHint}</small>
             </label>
             <label className="album-check">
               <input type="checkbox" checked={asCover} onChange={(event) => setAsCover(event.target.checked)} />
-              Usar esta foto en la tapa
+              {t.useAsCover}
             </label>
 
             {onTakeOut &&
               (asking ? (
                 <div className="album-ask" role="alert">
-                  <p>Se quita del álbum de los dos y no se puede recuperar.</p>
-                  <button type="button" className="album-danger" disabled={busy} onClick={() => run(onTakeOut, "No se pudo quitar. Inténtalo de nuevo.", close)}>
-                    Quitar la foto
+                  <p>{t.takeOutWarning}</p>
+                  <button type="button" className="album-danger" disabled={busy} onClick={() => run(onTakeOut, t.takeOutFailed, close)}>
+                    {t.takeOutConfirm}
                   </button>
                   <button type="button" className="album-quiet" autoFocus disabled={busy} onClick={() => setAsking(false)}>
-                    Dejarla
+                    {t.takeOutCancel}
                   </button>
                 </div>
               ) : (
                 <button type="button" className="album-quiet album-take-out" autoFocus={asking === false} onClick={() => setAsking(true)}>
-                  <Trash2 aria-hidden /> Quitar del álbum
+                  <Trash2 aria-hidden /> {t.takeOut}
                 </button>
               ))}
           </div>
@@ -132,7 +136,7 @@ export function DecorateDialog({ photo, picture, onTakeOut, isCover, fullPhotoUr
           <footer className="album-dialog__end">
             {problem && <p role="alert">{problem}</p>}
             <button type="submit" className="album-cta" disabled={busy}>
-              {busy ? "Guardando…" : "Guardar"}
+              {busy ? t.saving : t.save}
             </button>
           </footer>
         </form>

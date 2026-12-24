@@ -1,5 +1,7 @@
 /** Traduce lo que pasa en la app ("se abrió el buscador") en caminatas, gestos y globos. */
 
+import { textsNow } from "@/lib/i18n"
+import { avatarLines } from "../lines"
 import { COLORS, type Look, type LookField } from "../look"
 import {
   ROLES,
@@ -14,6 +16,7 @@ import {
 } from "../troupe"
 import { Actor } from "./actor"
 import { Avatar } from "./avatar"
+import { Butterfly } from "./butterfly"
 import type { FaceName, MoveName } from "./moves"
 import { Companion, type Touch } from "./overlay"
 import { Reel } from "./reel"
@@ -38,10 +41,6 @@ const pick = <T>(options: readonly T[]): T => options[Math.floor(Math.random() *
 const ATTENTION = 2.6
 const CALM_FRAME = 30
 
-const LINES: Record<Role, string[]> = {
-  me: ["¡Hola, tú!", "¿Me cambias el peinado?", "¡Cosquillas no!"],
-  partner: ["¡Hola!", "¿Vamos por un café?", "¡Jajaja!"],
-}
 /** cómo luce cada cosa que se prueba en el taller */
 const SHOW_OFF: Partial<Record<LookField | "todo", MoveName[]>> = {
   todo: ["vuelta"],
@@ -60,6 +59,8 @@ export class Director implements Troupe, Company {
   readonly #reel = new Reel()
   readonly #cast = new Map<Role, { actor: Performer; companion: Companion }>()
   readonly #events = new AbortController()
+  /** con movimiento reducido no hay */
+  readonly #butterfly: Butterfly | null
 
   #casting: Promise<void> = Promise.resolve()
   /** cuenta los cambios de aspecto: el que tardó en esculpirse no pisa a uno más nuevo */
@@ -80,6 +81,7 @@ export class Director implements Troupe, Company {
   ) {
     this.#stage = new Stage(sculptor, options)
     layer.prepend(this.#stage.canvas)
+    this.#butterfly = options.still ? null : new Butterfly(layer)
     const point = ({ clientX, clientY }: PointerEvent) => (this.#pointer = { x: clientX, y: clientY, at: performance.now() })
     for (const event of ["pointermove", "pointerdown"] as const) {
       addEventListener(event, point, { passive: true, signal: this.#events.signal })
@@ -306,10 +308,11 @@ export class Director implements Troupe, Company {
     if (this.#zone === "taller") return void actor.do(pick(["saltar", "vuelta", "saludar"]))
     if (this.#zone === "escritorio") {
       this.act(role, "reir")
-      return this.say(role, role === "me" ? "Shhh, estoy escribiendo" : "¿Es para mí?")
+      const lines = textsNow(avatarLines)
+      return this.say(role, role === "me" ? lines.hushWriting : lines.isItForMe)
     }
     if (this.#zone !== "casa" || !this.#home) {
-      this.say(role, pick(LINES[role]))
+      this.say(role, pick(textsNow(avatarLines)[role]))
       const before = actor.doing
       void actor.do(actor.seated ? "saludar" : "saltar").then((done) => done && actor.do(before))
       return
@@ -317,7 +320,7 @@ export class Director implements Troupe, Company {
     void this.#perform(this.#home, async (take) => {
       if (how === "junto") return pairScene(this, take, pick(["abrazo", "beso"] as const), role)
       actor.facing = 0
-      if (how === "toque") this.say(role, pick(LINES[role]))
+      if (how === "toque") this.say(role, pick(textsNow(avatarLines)[role]))
       await take.until(actor.do(how === "suelto" ? "reir" : pick(["saltar", "vuelta", "saludar", "reir", "sorpresa"])))
       if (other?.visible && Math.random() < 0.5) await take.until(other.do("reir"))
     })
@@ -341,25 +344,33 @@ export class Director implements Troupe, Company {
       const { empty } = this.#stage
       if (empty && wasEmpty) return
       wasEmpty = empty
+      const seconds = Math.min((now - drawn) / 1000, 0.1)
       drawn = now
       this.#aim(now)
       this.#stage.frame(now)
       this.#cast.forEach(({ companion }) => companion.follow())
+      this.#butterfly?.follow(
+        seconds,
+        [...this.#cast.values()].map(({ actor }) => actor),
+      )
     }
     this.#loop = requestAnimationFrame(tick)
   }
 
-  /** Miran lo que se está usando, el dedo o a su pareja. */
+  /** Miran lo que se está usando, el dedo, a la mariposa si pasa volando o a su pareja. */
   #aim(now: number) {
     const attentive = now - this.#pointer.at < ATTENTION * 1000
     const target = this.#watched?.isConnected ? this.#watched.getBoundingClientRect() : null
+    const butterfly = this.#butterfly?.flyingAt
     for (const [role, { actor }] of this.#cast) {
       const eyes = actor.y - (actor.space === "page" ? scrollY : 0) - actor.scale * 1.35
       const other = role === "me" ? this.partner : this.me
       if (target) {
         actor.gaze = { x: (target.left + target.width / 2 - actor.x) / 260, y: (eyes - target.top - target.height / 2) / 220 }
       } else if (attentive) actor.gaze = { x: (this.#pointer.x - actor.x) / 260, y: (eyes - this.#pointer.y) / 220 }
-      else if (other?.visible && Math.abs(other.x - actor.x) < actor.scale * 5) {
+      else if (butterfly && Math.abs(butterfly.x - actor.x) < actor.scale * 4) {
+        actor.gaze = { x: (butterfly.x - actor.x) / 200, y: (eyes - butterfly.y + scrollY) / 200 }
+      } else if (other?.visible && Math.abs(other.x - actor.x) < actor.scale * 5) {
         actor.gaze = { x: Math.sign(other.x - actor.x) * 0.55, y: 0.05 }
       } else actor.gaze = null
     }
@@ -372,6 +383,7 @@ export class Director implements Troupe, Company {
     cancelAnimationFrame(this.#loop)
     clearTimeout(this.#typing)
     this.#cast.forEach(({ companion }) => companion.dispose())
+    this.#butterfly?.dispose()
     this.#stage.dispose()
   }
 }

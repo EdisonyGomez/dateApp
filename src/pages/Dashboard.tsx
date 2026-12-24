@@ -24,6 +24,8 @@ import { partOfDay } from "@/lib/diary/clock"
 import type { toLetterFields } from "@/lib/diary/draft"
 import { hasFilters, type Letter } from "@/lib/diary/letters"
 import { letterOf, pathTo, viewOf } from "@/lib/diary/views"
+import { useTexts } from "@/hooks/useLanguage"
+import { frameTexts } from "@/components/diary/texts"
 
 const AlbumTab = lazy(() => import("@/components/album/AlbumTab"))
 
@@ -35,6 +37,7 @@ export const Dashboard = () => (
 
 /** Decide qué pantalla va según la dirección y guarda lo que debe sobrevivir al cambiar entre ellas. */
 function Diary() {
+  const t = useTexts(frameTexts)
   const { search } = useLocation()
   const navigate = useNavigate()
   const { hour, today } = useToday()
@@ -80,7 +83,7 @@ function Diary() {
       setEntrance({ kind: "letter", isPrivate: fields.isPrivate })
     }
     draft.discard()
-    toast.success(letter ? "Cambios guardados" : "Carta guardada")
+    toast.success(letter ? t.changesSaved : t.letterSaved)
     navigate(pathTo("diary"), { replace: true })
   }
 
@@ -88,7 +91,7 @@ function Diary() {
     await saveLook(look)
     setTried([])
     setEntrance({ kind: "avatar" })
-    toast.success("Avatar guardado")
+    toast.success(t.avatarSaved)
     navigate(pathTo("diary"), { replace: true })
   }
   const undoLook = () => {
@@ -117,7 +120,7 @@ function Diary() {
         )
       case "write":
         if (letterId && !letter)
-          return loading ? <Waiting>Abriendo la carta…</Waiting> : <Navigate to={pathTo("diary")} replace />
+          return loading ? <Waiting>{t.openingLetter}</Waiting> : <Navigate to={pathTo("diary")} replace />
         return (
           <Composer
             key={letterId ?? "nueva"}
@@ -148,7 +151,7 @@ function Diary() {
                 className="inline-flex min-h-11 items-center font-semibold text-rose-700 underline underline-offset-4"
                 to={pathTo("diary")}
               >
-                Volver al diario
+                {t.backToDiary}
               </Link>
             </p>
           </Room>
@@ -216,9 +219,12 @@ const Waiting = ({ children }: { children: ReactNode }) => (
 )
 
 /** Pasa si se quedó sin conexión, o si hubo una versión nueva con la app abierta. */
-const AlbumUnavailable = () => (
+const AlbumUnavailable = () => {
+  const t = useTexts(frameTexts)
+  return (
   <Card className="rounded-3xl border border-pink-100 bg-white p-8 text-center shadow-xl">
-    <p className="mb-4 font-semibold text-pink-800">No se pudo descargar el álbum.</p>
-    <Button onClick={() => window.location.reload()}>Recargar la página</Button>
+    <p className="mb-4 font-semibold text-pink-800">{t.albumFailed}</p>
+    <Button onClick={() => window.location.reload()}>{t.reload}</Button>
   </Card>
 )
+}

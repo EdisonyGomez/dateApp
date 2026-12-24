@@ -3,10 +3,13 @@ import { useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
 import { Sparkles, Lightbulb } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Bilingual, type RendererProps } from "./shared"
+import { Bilingual, useBothLanguages, type RendererProps } from "./shared"
+import { useTexts } from "@/hooks/useLanguage"
+import { surpriseTexts } from "../texts"
 
 /** Chiste: setup → tocar → remate. */
 export const JokeRenderer: React.FC<RendererProps> = ({ content, onComplete }) => {
+  const t = useTexts(surpriseTexts)
   const [revealed, setRevealed] = useState(false)
   if (content.kind !== "joke") return null
   const { setup, punchline } = content.payload
@@ -29,7 +32,7 @@ export const JokeRenderer: React.FC<RendererProps> = ({ content, onComplete }) =
               className="rounded-full bg-gradient-to-r from-amber-400 to-rose-400 hover:from-amber-500 hover:to-rose-500"
             >
               <Sparkles className="mr-2 h-4 w-4" />
-              Ver el remate
+              {t.punchline}
             </Button>
           </motion.div>
         ) : (
@@ -50,6 +53,8 @@ export const JokeRenderer: React.FC<RendererProps> = ({ content, onComplete }) =
 
 /** Adivinanza: pregunta → pista opcional → revelar respuesta. */
 export const RiddleRenderer: React.FC<RendererProps> = ({ content, onComplete }) => {
+  const t = useTexts(surpriseTexts)
+  const [first, second] = useBothLanguages()
   const [showHint, setShowHint] = useState(false)
   const [revealed, setRevealed] = useState(false)
   if (content.kind !== "riddle") return null
@@ -67,7 +72,7 @@ export const RiddleRenderer: React.FC<RendererProps> = ({ content, onComplete })
 
       {hint && showHint && !revealed && (
         <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-sm text-amber-600">
-          💡 {hint.es} · {hint.en}
+          💡 {hint[first]} · {hint[second]}
         </motion.p>
       )}
 
@@ -77,14 +82,14 @@ export const RiddleRenderer: React.FC<RendererProps> = ({ content, onComplete })
             {hint && !showHint && (
               <Button variant="outline" onClick={() => setShowHint(true)} className="rounded-full">
                 <Lightbulb className="mr-2 h-4 w-4" />
-                Pista
+                {t.hint}
               </Button>
             )}
             <Button
               onClick={reveal}
               className="rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 hover:from-violet-600 hover:to-fuchsia-600"
             >
-              Ver respuesta
+              {t.answer}
             </Button>
           </motion.div>
         ) : (

@@ -11,8 +11,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useAuth } from "@/contexts/AuthProvider"
 import { toast } from "sonner"
 import { Heart } from "lucide-react"
+import { LanguageSwitch } from "./LanguageSwitch"
+import { useTexts } from "@/hooks/useLanguage"
+import { APP_NAME, authTexts } from "./texts"
 
 export const AuthForm: React.FC = () => {
+  const t = useTexts(authTexts)
   const { signIn, signUp } = useAuth()
   const [loginData, setLoginData] = useState({ email: "", password: "" })
   const [registerData, setRegisterData] = useState({
@@ -22,15 +26,18 @@ export const AuthForm: React.FC = () => {
   })
   const [loading, setLoading] = useState(false)
 
+  /** Supabase explica en inglés: por su código se dice en el idioma de la app. */
+  const explain = (err: unknown, fallback: string) => t.problems[(err as { code?: string } | null)?.code ?? ""] ?? fallback
+
   /* ───────────── login ───────────── */
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
     try {
       await signIn(loginData.email, loginData.password)
-      toast.success("¡Bienvenido de nuevo, mi amor!")
+      toast.success(t.welcomeBack)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Fallo al iniciar sesión. Por favor, inténtalo de nuevo.")
+      toast.error(explain(err, t.signInFailed))
     } finally {
       setLoading(false)
     }
@@ -42,9 +49,9 @@ export const AuthForm: React.FC = () => {
     setLoading(true)
     try {
       await signUp(registerData.email, registerData.password, registerData.name)
-      toast.success("¡Cuenta creada con éxito! Bienvenido a tu diario.")
+      toast.success(t.welcome)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Fallo al registrarse. Por favor, inténtalo de nuevo.")
+      toast.error(explain(err, t.signUpFailed))
     } finally {
       setLoading(false)
     }
@@ -60,7 +67,7 @@ export const AuthForm: React.FC = () => {
           <div className="flex flex-col items-center justify-center">
             <Heart className="h-10 w-10 text-pink-500 mb-2 animate-pulse" />
             <CardTitle className="text-3xl font-extrabold bg-gradient-to-r from-pink-600 to-purple-600 bg-clip-text text-transparent text-center leading-tight">
-              Couple's Diary
+              {APP_NAME}
             </CardTitle>
           </div>
         </CardHeader>
@@ -72,7 +79,7 @@ export const AuthForm: React.FC = () => {
             >
               {" "}
               {/* Transición para el trigger de la pestaña */}
-              Iniciar Sesión
+              {t.signIn}
             </TabsTrigger>
             <TabsTrigger
               value="register"
@@ -80,7 +87,7 @@ export const AuthForm: React.FC = () => {
             >
               {" "}
               {/* Transición para el trigger de la pestaña */}
-              Registrarse
+              {t.signUp}
             </TabsTrigger>
           </TabsList>
           {/* ───────────── Login Tab ───────────── */}
@@ -91,12 +98,12 @@ export const AuthForm: React.FC = () => {
               <CardContent className="space-y-5">
                 <div className="space-y-2">
                   <Label htmlFor="email" className="text-gray-700 font-semibold">
-                    Correo Electrónico
+                    {t.email}
                   </Label>
                   <Input
                     id="email"
                     type="email"
-                    placeholder="tu@email.com"
+                    placeholder={t.emailExample}
                     value={loginData.email}
                     onChange={(e) => setLoginData({ ...loginData, email: e.target.value })}
                     required
@@ -105,7 +112,7 @@ export const AuthForm: React.FC = () => {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="password" className="text-gray-700 font-semibold">
-                    Contraseña
+                    {t.password}
                   </Label>
                   <Input
                     id="password"
@@ -124,7 +131,7 @@ export const AuthForm: React.FC = () => {
                   className="w-full bg-gradient-to-r from-pink-500 to-purple-500 text-white font-bold py-3 rounded-lg hover:from-pink-600 hover:to-purple-600 transition-all duration-300 shadow-lg hover:shadow-xl"
                   disabled={loading}
                 >
-                  {loading ? "Iniciando sesión..." : "Iniciar Sesión"}
+                  {loading ? t.signingIn : t.signIn}
                 </Button>
               </CardFooter>
             </form>
@@ -137,12 +144,12 @@ export const AuthForm: React.FC = () => {
               <CardContent className="space-y-5">
                 <div className="space-y-2">
                   <Label htmlFor="name" className="text-gray-700 font-semibold">
-                    Nombre
+                    {t.name}
                   </Label>
                   <Input
                     id="name"
                     type="text"
-                    placeholder="Tu nombre"
+                    placeholder={t.nameExample}
                     value={registerData.name}
                     onChange={(e) => setRegisterData({ ...registerData, name: e.target.value })}
                     required
@@ -151,12 +158,12 @@ export const AuthForm: React.FC = () => {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="reg-email" className="text-gray-700 font-semibold">
-                    Correo Electrónico
+                    {t.email}
                   </Label>
                   <Input
                     id="reg-email"
                     type="email"
-                    placeholder="tu@email.com"
+                    placeholder={t.emailExample}
                     value={registerData.email}
                     onChange={(e) =>
                       setRegisterData({
@@ -170,7 +177,7 @@ export const AuthForm: React.FC = () => {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="reg-password" className="text-gray-700 font-semibold">
-                    Contraseña
+                    {t.password}
                   </Label>
                   <Input
                     id="reg-password"
@@ -194,12 +201,13 @@ export const AuthForm: React.FC = () => {
                   className="w-full bg-gradient-to-r from-pink-500 to-purple-500 text-white font-bold py-3 rounded-lg hover:from-pink-600 hover:to-purple-600 transition-all duration-300 shadow-lg hover:shadow-xl"
                   disabled={loading}
                 >
-                  {loading ? "Creando cuenta..." : "Crear Cuenta"}
+                  {loading ? t.creatingAccount : t.createAccount}
                 </Button>
               </CardFooter>
             </form>
           </TabsContent>
         </Tabs>
+        <LanguageSwitch className="pb-6" />
       </Card>
     </div>
   )

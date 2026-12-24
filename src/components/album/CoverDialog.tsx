@@ -3,10 +3,13 @@ import { flatCoverCanvas } from "@/lib/album/art/pageArt"
 import { COVERS } from "@/lib/album/art/palette"
 import { withShadow, type Ctx, type Picture } from "@/lib/album/art/shapes"
 import { COVER_COLORS, TITLE_MAX, type Album, type CoverColor } from "@/lib/album/types"
+import { useTexts } from "@/hooks/useLanguage"
+import { albumWords } from "@/lib/album/texts"
 import type { AlbumChange } from "@/lib/album/supabaseAlbum"
 import { AlbumDialog } from "./AlbumDialog"
 import { Choices } from "./Choices"
 import { Drawing } from "./Drawing"
+import { albumTexts } from "./texts"
 
 interface Props {
   album: Album
@@ -18,6 +21,8 @@ interface Props {
 const [WIDTH, HEIGHT, EDGE] = [492, 660, 28]
 
 export function CoverDialog({ album, picture, onSave, onClosed }: Props) {
+  const t = useTexts(albumTexts)
+  const words = useTexts(albumWords)
   const [title, setTitle] = useState(album.title)
   const [color, setColor] = useState(album.coverColor)
   const [busy, setBusy] = useState(false)
@@ -49,13 +54,13 @@ export function CoverDialog({ album, picture, onSave, onClosed }: Props) {
       close()
     } catch (error) {
       console.error("No se pudo guardar la tapa:", error)
-      setProblem("No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.")
+      setProblem(t.saveFailed)
       setBusy(false)
     }
   }
 
   return (
-    <AlbumDialog title="Cambiar la tapa" busy={busy} onClosed={onClosed}>
+    <AlbumDialog title={t.coverTitle} busy={busy} onClosed={onClosed}>
       {(close) => (
         <form
           className="album-dialog__body album-split"
@@ -71,22 +76,22 @@ export function CoverDialog({ album, picture, onSave, onClosed }: Props) {
           </div>
           <div className="album-form">
             <label className="album-field">
-              Nombre
-              <input type="text" required pattern=".*\S.*" title="Escribe un nombre" value={title} maxLength={TITLE_MAX} autoComplete="off" onChange={(event) => setTitle(event.target.value)} />
+              {t.name}
+              <input type="text" required pattern=".*\S.*" title={t.nameMissing} value={title} maxLength={TITLE_MAX} autoComplete="off" onChange={(event) => setTitle(event.target.value)} />
             </label>
             <Choices<CoverColor>
-              legend="Color"
+              legend={t.color}
               className="album-choices--colors"
               value={color}
               onChange={setColor}
-              options={COVER_COLORS.map((value) => ({ value, label: COVERS[value].label, art: <i style={{ background: COVERS[value].base }} /> }))}
+              options={COVER_COLORS.map((value) => ({ value, label: words.covers[value], art: <i style={{ background: COVERS[value].base }} /> }))}
             />
-            <p className="album-note">Para cambiar la foto del corazón, toca una foto del álbum y elige “Usar esta foto en la tapa”.</p>
+            <p className="album-note">{t.coverPhotoHint}</p>
           </div>
           <footer className="album-dialog__end">
             {problem && <p role="alert">{problem}</p>}
             <button type="submit" className="album-cta" disabled={busy}>
-              {busy ? "Guardando…" : "Guardar"}
+              {busy ? t.saving : t.save}
             </button>
           </footer>
         </form>

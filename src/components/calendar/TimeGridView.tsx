@@ -5,6 +5,9 @@ import { formatKey, todayKey } from "@/lib/date"
 import type { Occurrence } from "@/lib/calendar/recurrence"
 import type { Holiday } from "@/lib/calendar/holidays"
 import { CategoryGlyph } from "./CategoryBadge"
+import { useLanguage, useTexts } from "@/hooks/useLanguage"
+import { holidayTexts } from "@/lib/calendar/texts"
+import { calendarTexts } from "./texts"
 
 const HOUR_HEIGHT = 48 // px por hora
 const DEFAULT_COLOR = "#f43f5e"
@@ -69,6 +72,9 @@ export const TimeGridView: React.FC<TimeGridViewProps> = ({
   onSelectHoliday,
   onCreateAt,
 }) => {
+  const t = useTexts(calendarTexts)
+  const names = useTexts(holidayTexts)
+  const language = useLanguage()
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const today = todayKey()
   const hours = Array.from({ length: 24 }, (_, i) => i)
@@ -90,13 +96,13 @@ export const TimeGridView: React.FC<TimeGridViewProps> = ({
               const isToday = key === today
               return (
                 <div key={key} className={`${COL} border-l border-pink-100 py-2 text-center`}>
-                  <div className="text-[11px] uppercase text-gray-400">{formatKey(key, { weekday: "short" })}</div>
+                  <div className="text-[11px] uppercase text-gray-400">{formatKey(key, { weekday: "short" }, language)}</div>
                   <div
                     className={`font-quick mx-auto mt-0.5 grid h-8 w-8 place-items-center rounded-full text-sm font-semibold ${
                       isToday ? "bg-rose-500 text-white" : "text-gray-700"
                     }`}
                   >
-                    {formatKey(key, { day: "numeric" })}
+                    {formatKey(key, { day: "numeric" }, language)}
                   </div>
                 </div>
               )
@@ -105,8 +111,8 @@ export const TimeGridView: React.FC<TimeGridViewProps> = ({
 
           {/* fila de todo el día + festivos */}
           <div className="flex border-b border-pink-100">
-            <div className="sticky left-0 z-20 flex w-12 shrink-0 items-center justify-end bg-white pr-1 text-[9px] text-gray-400 sm:w-14 sm:text-[10px]">
-              all-day
+            <div className="sticky left-0 z-20 flex w-12 shrink-0 items-center justify-end bg-white pr-1 text-right text-[9px] leading-tight text-gray-400 sm:w-14 sm:text-[10px]">
+              {t.allDay}
             </div>
             {days.map((key) => {
               const occs = occByDay.get(key) ?? []
@@ -124,7 +130,7 @@ export const TimeGridView: React.FC<TimeGridViewProps> = ({
                       }`}
                     >
                       <span>{h.flag}</span>
-                      <span className="truncate">{h.name}</span>
+                      <span className="truncate">{names[h.id][0]}</span>
                     </button>
                   ))}
                   {allDay.map((o, i) => (

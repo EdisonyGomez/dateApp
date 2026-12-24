@@ -1,80 +1,82 @@
 /**
- * Los ánimos de una carta: cómo se llaman y cómo los actúa el avatar. La base guarda
+ * Los ánimos de una carta y cómo los actúa el avatar. La base guarda
  * el id (ver diary_entries_mood_check); los ids viejos se conservan tal cual.
  */
 
 import type { Feeling } from "@/lib/avatars/engine/moves"
+import type { Language } from "@/lib/i18n"
+import { moodTexts } from "./texts"
 
-/** id → [nombre sin género, gesto del avatar] */
-const MOODS: Record<string, [label: string, feeling: Feeling]> = {
-  happy: ["Feliz", "feliz"],
-  excited: ["Con emoción", "emocionado"],
-  enamorado: ["Con mariposas", "enamorado"],
-  grateful: ["Con gratitud", "agradecido"],
-  calm: ["En calma", "tranquilo"],
-  neutral: ["Normal", "neutral"],
-  cansado: ["Con cansancio", "cansado"],
-  sad: ["Con tristeza", "triste"],
-  stressed: ["Con estrés", "estresado"],
+/** id → gesto del avatar; su nombre está en texts.ts */
+const MOODS: Record<string, Feeling> = {
+  happy: "feliz",
+  excited: "emocionado",
+  enamorado: "enamorado",
+  grateful: "agradecido",
+  calm: "tranquilo",
+  neutral: "neutral",
+  cansado: "cansado",
+  sad: "triste",
+  stressed: "estresado",
 
-  feliz2: ["Muy feliz", "emocionado"],
-  motivado: ["Con motivación", "animado"],
-  energico: ["Con energía", "animado"],
-  proud: ["Con orgullo", "orgulloso"],
-  optimista: ["Con optimismo", "feliz"],
-  hopeful: ["Con esperanza", "sonar"],
-  inspirado: ["Con inspiración", "emocionado"],
-  creativo: ["Con creatividad", "animado"],
-  agradecido2: ["Con mucha gratitud", "agradecido"],
-  bendecido: ["Con bendiciones", "agradecido"],
-  relajado: ["En modo relax", "tranquilo"],
-  aliviado: ["Con alivio", "tranquilo"],
-  sorprendido: ["Con sorpresa", "asombrado"],
+  feliz2: "emocionado",
+  motivado: "animado",
+  energico: "animado",
+  proud: "orgulloso",
+  optimista: "feliz",
+  hopeful: "sonar",
+  inspirado: "emocionado",
+  creativo: "animado",
+  agradecido2: "agradecido",
+  bendecido: "agradecido",
+  relajado: "tranquilo",
+  aliviado: "tranquilo",
+  sorprendido: "asombrado",
 
-  soñador: ["En las nubes", "sonar"],
-  nostálgico: ["Con nostalgia", "sonar"],
-  pensativo: ["Pensando", "pensar"],
-  reflexivo: ["En reflexión", "pensar"],
-  introspectivo: ["Mirando hacia adentro", "tranquilo"],
-  sobrepensando: ["Sobrepensando", "confundido"],
-  confundido: ["Con dudas", "confundido"],
+  soñador: "sonar",
+  nostálgico: "sonar",
+  pensativo: "pensar",
+  reflexivo: "pensar",
+  introspectivo: "tranquilo",
+  sobrepensando: "confundido",
+  confundido: "confundido",
 
-  sleepy: ["Con sueño", "dormir"],
-  agotado: ["Sin energía", "cansado"],
-  agotado_emocionalmente: ["Con el alma cansada", "cansado"],
-  aburrido: ["Con aburrimiento", "aburrido"],
-  meh: ["Más o menos", "aburrido"],
-  sick: ["Con malestar", "enfermo"],
+  sleepy: "dormir",
+  agotado: "cansado",
+  agotado_emocionalmente: "cansado",
+  aburrido: "aburrido",
+  meh: "aburrido",
+  sick: "enfermo",
 
-  sensible: ["Sensible", "triste"],
-  vulnerable: ["Vulnerable", "triste"],
-  melancolico: ["Con melancolía", "triste"],
-  dolido: ["Con dolor", "triste"],
+  sensible: "triste",
+  vulnerable: "triste",
+  melancolico: "triste",
+  dolido: "triste",
 
-  worried: ["Con preocupación", "asustado"],
-  ansioso: ["Con ansiedad", "asustado"],
-  scared: ["Con miedo", "asustado"],
-  estresado2: ["Con mucho estrés", "estresado"],
-  frustrado: ["Con frustración", "enojado"],
-  irritado: ["Con irritación", "enojado"],
-  jealous: ["Con celos", "enojado"],
-  mad: ["Con rabia", "enojado"],
-  explosivo: ["A punto de explotar", "enojado"],
+  worried: "asustado",
+  ansioso: "asustado",
+  scared: "asustado",
+  estresado2: "estresado",
+  frustrado: "enojado",
+  irritado: "enojado",
+  jealous: "enojado",
+  mad: "enojado",
+  explosivo: "enojado",
 }
 
 /** Ya no se ofrecen al escribir, pero hay cartas que los tienen. */
 const RETIRED_MOODS: typeof MOODS = {
-  cariñoso: ["Con cariño", "enamorado"],
-  meloso: ["Con ganas de mimos", "enamorado"],
-  tierno: ["Con ternura", "agradecido"],
-  apasionado: ["Con pasión", "enamorado"],
-  coqueto: ["Con coquetería", "coqueto"],
-  travieso: ["Con travesura", "coqueto"],
-  spicy: ["Con picardía", "coqueto"],
-  atrevido: ["Con atrevimiento", "coqueto"],
-  seductor: ["Con seducción", "coqueto"],
-  fogoso: ["Con fuego", "coqueto"],
-  horny: ["Con ganas", "coqueto"],
+  cariñoso: "enamorado",
+  meloso: "enamorado",
+  tierno: "agradecido",
+  apasionado: "enamorado",
+  coqueto: "coqueto",
+  travieso: "coqueto",
+  spicy: "coqueto",
+  atrevido: "coqueto",
+  seductor: "coqueto",
+  fogoso: "coqueto",
+  horny: "coqueto",
 }
 
 export const WRITABLE_MOODS: string[] = Object.keys(MOODS)
@@ -83,11 +85,10 @@ export const COMMON_MOODS: string[] = WRITABLE_MOODS.slice(0, 9)
 
 const find = (mood: string) => (Object.keys(MOODS).includes(mood) ? MOODS[mood] : RETIRED_MOODS[mood])
 
-export const feelingOf = (mood: string): Feeling => find(mood)?.[1] ?? "neutral"
+export const feelingOf = (mood: string): Feeling => find(mood) ?? "neutral"
 
-export function moodLabel(mood: string): string {
-  const known = find(mood)
-  if (known) return known[0]
+export function moodLabel(mood: string, language: Language): string {
+  if (find(mood)) return moodTexts[language][mood]
   const words = mood.replace(/_/g, " ")
   return words.charAt(0).toUpperCase() + words.slice(1)
 }

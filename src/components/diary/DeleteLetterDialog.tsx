@@ -1,4 +1,6 @@
 import { useEffect, useRef } from "react"
+import { useTexts } from "@/hooks/useLanguage"
+import { cardTexts } from "./texts"
 
 interface Props {
   title: string
@@ -7,6 +9,7 @@ interface Props {
 
 /** Se abre al montarse. Escape, "atrás" y tocar afuera cuentan como conservarla. */
 export function DeleteLetterDialog({ title, onAnswer }: Props) {
+  const t = useTexts(cardTexts)
   const dialog = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -23,14 +26,14 @@ export function DeleteLetterDialog({ title, onAnswer }: Props) {
       onClick={(event) => event.target === dialog.current && dialog.current.close()}
     >
       <form method="dialog">
-        <h1 id="delete-letter-title">¿Borrar “{title}”?</h1>
-        <p id="delete-letter-note">Se quita del diario de los dos, con sus fotos, y no se puede recuperar.</p>
+        <h1 id="delete-letter-title">{t.confirmDelete(title)}</h1>
+        <p id="delete-letter-note">{t.deleteNote}</p>
         <div className="diary-actions">
           <button className="diary-quiet" value="keep" autoFocus>
-            Conservarla
+            {t.keep}
           </button>
           <button className="diary-main" value="delete">
-            Borrar carta
+            {t.confirm}
           </button>
         </div>
       </form>

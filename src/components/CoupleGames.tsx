@@ -15,7 +15,7 @@ import {
   useGameResponses,
   useReactions,
 } from "@/hooks/useGameHooks"
-import { GameService } from "@/lib/GameService"
+import { textsNow } from "@/lib/i18n"
 import { useReplies } from '@/hooks/useGameHooks'
 
 // Components
@@ -24,8 +24,11 @@ import { DailyQuestionCard } from "./DailyQuestionCard"
 import { GameResponsesList } from "./GameResponsesList"
 import { QuestionFormModal } from "./QuestionFormModal"
 import { GameResponse } from "@/types"
+import { useTexts } from '@/hooks/useLanguage'
+import { gameTexts } from './texts'
 
 export const CoupleGames: React.FC = () => {
+  const t = useTexts(gameTexts)
   // State
   const [showQuestionModal, setShowQuestionModal] = useState(false)
   const [noQuestionsAvailable, setNoQuestionsAvailable] = useState(false)
@@ -57,7 +60,7 @@ export const CoupleGames: React.FC = () => {
       // Auto-open modal after a short delay to let the UI render
       const timer = setTimeout(() => {
         setShowQuestionModal(true)
-        toast.info("No hay preguntas activas disponibles. ¡Crea una nueva para continuar jugando!")
+        toast.info(textsNow(gameTexts).noQuestionsToast)
       }, 200)
       return () => clearTimeout(timer)
     } 
@@ -71,11 +74,11 @@ export const CoupleGames: React.FC = () => {
   // Handlers
   const handleStartGame = () => {
     if (!partnerLinked) {
-      toast.error("Link your partner first to start playing games!")
+      toast.error(t.linkFirst)
       return
     }
     if (!dailyQuestion) {
-      toast.error("No question available for today. Please try again later.")
+      toast.error(t.noQuestionToday)
       return
     }
   }
@@ -94,7 +97,7 @@ export const CoupleGames: React.FC = () => {
     await loadDailyQuestion(today)
     setShowQuestionModal(false)
     setNoQuestionsAvailable(false)
-    toast.success("¡Pregunta creada exitosamente! 🎉")
+    toast.success(t.created)
   }
 
 const handleCloseModal = () => {
@@ -108,7 +111,7 @@ const handleCloseModal = () => {
       <Card className="w-full max-w-2xl mx-auto">
         <CardContent className="p-8 text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-pink-500 mx-auto"></div>
-          <p className="mt-4 text-muted-foreground">Loading...</p>
+          <p className="mt-4 text-muted-foreground">{t.loading}</p>
         </CardContent>
       </Card>
     )
@@ -119,11 +122,11 @@ const handleCloseModal = () => {
       {/* Main Game Card */}
       <Card className="shadow-lg border-pink-100">
         <CardHeader className="bg-gradient-to-r from-pink-50 to-purple-50 rounded-t-lg">
-          <CardTitle className="flex items-center justify-between">
+          <CardTitle className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center">
-              <Heart className="h-6 w-6 mr-2 text-pink-500 animate-pulse" />
-              <span className="bg-gradient-to-r from-pink-600 to-purple-600 bg-clip-text text-transparent font-bold">
-                Couple Games
+              <Heart className="mr-2 h-6 w-6 shrink-0 animate-pulse text-pink-500" />
+              <span className="bg-gradient-to-r from-pink-600 to-purple-600 bg-clip-text pb-1 leading-tight text-transparent font-bold">
+                {t.title}
               </span>
             </div>
             {/* Botón para crear pregunta - Posición prominente */}
@@ -135,7 +138,7 @@ const handleCloseModal = () => {
                 className="border-pink-300 text-pink-600 hover:bg-pink-50 hover:border-pink-400 hover:text-pink-700 transition-all duration-300 hover:scale-105"
               >
                 <Plus className="h-4 w-4 mr-1" />
-                Nueva Pregunta
+                {t.newQuestion}
               </Button>
             )}
           </CardTitle>
@@ -164,13 +167,13 @@ const handleCloseModal = () => {
                   </div>
                 </div>
                 <h3 className="text-2xl font-bold mb-2 bg-gradient-to-r from-pink-600 to-purple-600 bg-clip-text text-transparent">
-                  Daily Couple Challenge
+                  {t.challenge}
                 </h3>
                 <p className="text-gray-600 mb-6 leading-relaxed">
-                  Fortalece tu vínculo con preguntas reflexivas y conversaciones profundas.
+                  {t.challengeHint}
                   <br />
                   <span className="text-sm text-purple-500 font-medium">
-                    ¡Las preguntas soportan múltiples idiomas!
+                    {t.anyLanguage}
                   </span>
                 </p>
 
@@ -179,7 +182,7 @@ const handleCloseModal = () => {
                     <div className="flex items-center justify-center gap-2">
                       <span className="text-2xl">💡</span>
                       <p className="text-yellow-800 font-medium">
-                        ¡Conecta con tu pareja primero para desbloquear los juegos!
+                        {t.linkToUnlock}
                       </p>
                     </div>
                   </div>
@@ -188,7 +191,7 @@ const handleCloseModal = () => {
                     <div className="flex items-center justify-center gap-2">
                       <span className="text-2xl">✅</span>
                       <p className="text-green-800 font-medium">
-                        ¡Excelente trabajo! Ya jugaste hoy. ¡Vuelve mañana por tu próxima pregunta!
+                        {t.playedToday}
                       </p>
                     </div>
                   </div>
@@ -201,11 +204,11 @@ const handleCloseModal = () => {
                       <div className="flex justify-center mb-4">
                         <AlertCircle className="h-12 w-12 text-orange-500" />
                       </div>
-                      <h3 className="text-2xl font-bold mb-2 text-orange-800">¡No hay preguntas activas disponibles!</h3>
+                      <h3 className="text-2xl font-bold mb-2 text-orange-800">{t.noQuestions}</h3>
                       <p className="text-orange-700 mb-6">
-                        Todas las preguntas han sido respondidas o desactivadas.
+                        {t.noQuestionsHint}
                         <br />
-                        <strong>Crea una nueva pregunta para continuar jugando.</strong>
+                        <strong>{t.createToContinue}</strong>
                       </p>
                       <div className="flex justify-center gap-2">
                         <Button
@@ -213,10 +216,10 @@ const handleCloseModal = () => {
                           className="bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600"
                         >
                           <Plus className="h-4 w-4 mr-2" />
-                          Crear Nueva Pregunta
+                          {t.createNew}
                         </Button>
                         <Button variant="outline" onClick={handleNewQuestion}>
-                          Reintentar
+                          {t.retry}
                         </Button>
                       </div>
                     </div>
@@ -231,7 +234,7 @@ const handleCloseModal = () => {
                     disabled={!partnerLinked || !canAnswer || !dailyQuestion}
                     className="min-w-[200px] bg-gradient-to-r from-pink-500 to-purple-500 hover:from-pink-600 hover:to-purple-600 text-white font-bold py-3 px-6 rounded-lg transition-all duration-300 shadow-lg hover:shadow-xl hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
                   >
-                    {!canAnswer ? "Vuelve Mañana" : "Comenzar Pregunta Diaria"}
+                    {!canAnswer ? t.comeBack : t.start}
                   </Button>
                 )}
               </div>
@@ -243,7 +246,7 @@ const handleCloseModal = () => {
             <div className="space-y-4">
               <div className="flex items-center gap-2">
                 <Heart className="h-5 w-5 text-pink-500" />
-                <h3 className="text-lg font-semibold text-gray-800">Respuestas Anteriores</h3>
+                <h3 className="text-lg font-semibold text-gray-800">{t.pastAnswers}</h3>
               </div>
               <GameResponsesList
                 responses={responses}

@@ -7,7 +7,7 @@ import { ALWAYS_NEEDED, BONES, headPieces, partsFor } from "./wardrobe"
 
 /** un avatar por cada opción del catálogo */
 const everyLook = Object.entries(OPTIONS).flatMap(([field, options]) =>
-  Object.keys(options).flatMap((id) => STARTER_LOOKS.map((look) => ({ ...look, hat: "nada", [field]: id }) as Look)),
+  options.flatMap((id) => STARTER_LOOKS.map((look) => ({ ...look, hat: "nada", [field]: id }) as Look)),
 )
 const parts = new Map<string, Part>()
 for (const part of [...ALWAYS_NEEDED, ...everyLook.flatMap(partsFor)]) parts.set(partKey(part), part)

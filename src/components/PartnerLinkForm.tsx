@@ -16,8 +16,11 @@ import { supabase } from '@/lib/supabase'
 import { SupabaseService } from '@/lib/SupabaseService'
 import { toast } from 'sonner'
 import { Heart, Users } from 'lucide-react'
+import { useTexts } from '@/hooks/useLanguage'
+import { linkTexts } from './texts'
 
 export const PartnerLinkForm: React.FC = () => {
+  const t = useTexts(linkTexts)
   const { user } = useAuth()
   const queryClient = useQueryClient()
   const [partnerEmail, setPartnerEmail] = useState('')
@@ -28,15 +31,15 @@ export const PartnerLinkForm: React.FC = () => {
     e.preventDefault()
 
     if (!user) {
-      toast.error('Entra a tu cuenta primero')
+      toast.error(t.signInFirst)
       return
     }
     if (!partnerEmail.trim()) {
-      toast.error('Escribe el correo de tu pareja')
+      toast.error(t.emptyEmail)
       return
     }
     if (partnerEmail === user.email) {
-      toast.error('Ese es tu propio correo. Escribe el de tu pareja.')
+      toast.error(t.ownEmail)
       return
     }
 
@@ -50,11 +53,11 @@ export const PartnerLinkForm: React.FC = () => {
         .eq('email', partnerEmail.trim())
         .maybeSingle();           // ← no lanza PGRST116
       if (error || !partnerProfile) {
-        toast.error('No hay una cuenta con ese correo. Tu pareja debe registrarse primero.')
+        toast.error(t.noAccount)
         return
       }
       if (partnerProfile.partner_id && partnerProfile.partner_id !== user.id) {
-        toast.error('Esa cuenta ya está vinculada con otra persona')
+        toast.error(t.alreadyLinked)
         return
       }
 
@@ -62,13 +65,13 @@ export const PartnerLinkForm: React.FC = () => {
       await SupabaseService.linkPartners(user.id, partnerProfile.id)
       await SupabaseService.linkPartners(partnerProfile.id, user.id)
 
-      toast.success('Pareja vinculada 💕')
+      toast.success(t.linked)
       setPartnerEmail('')
       // el resto de la app sabe del vínculo por el perfil
       await queryClient.invalidateQueries({ queryKey: ['profile', user.id] })
     } catch (err) {
       console.error(err)
-      toast.error('No se pudo vincular. Revisa tu conexión e inténtalo de nuevo.')
+      toast.error(t.failed)
     } finally {
       setLoading(false)
     }
@@ -83,28 +86,28 @@ export const PartnerLinkForm: React.FC = () => {
             <Users className="h-6 w-6 text-pink-600" />
           </div>
         </div>
-        <CardTitle className="text-xl">Vincula a tu pareja</CardTitle>
-        <CardDescription>Así leen las cartas del otro y sus avatares viven juntos</CardDescription>
+        <CardTitle className="text-xl">{t.title}</CardTitle>
+        <CardDescription>{t.description}</CardDescription>
       </CardHeader>
 
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="partner-email">Correo de tu pareja</Label>
+            <Label htmlFor="partner-email">{t.email}</Label>
             <Input
               id="partner-email"
               type="email"
-              placeholder="nombre@correo.com"
+              placeholder={t.emailExample}
               value={partnerEmail}
               onChange={e => setPartnerEmail(e.target.value)}
               required
             />
-            <p className="text-xs text-muted-foreground">Tu pareja ya debe tener una cuenta en el diario</p>
+            <p className="text-xs text-muted-foreground">{t.hint}</p>
           </div>
 
           <Button type="submit" className="w-full" disabled={loading}>
             <Heart className="h-4 w-4 mr-2" />
-            {loading ? 'Vinculando…' : 'Vincular'}
+            {loading ? t.linking : t.link}
           </Button>
         </form>
       </CardContent>

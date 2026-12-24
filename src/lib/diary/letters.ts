@@ -1,7 +1,9 @@
 /** Las cartas del diario: buscar, agrupar y resumir. Sin red ni pantalla. */
 
-import { addDays, daysBetween } from "@/lib/date"
+import { addDays, daysBetween, formatKey } from "@/lib/date"
+import { LOCALES, type Language } from "@/lib/i18n"
 import type { DiaryEntry } from "@/types"
+import { letterTexts } from "./texts"
 
 export type Letter = Omit<DiaryEntry, "createdAt" | "updatedAt"> & {
   /** falta mientras la carta se está guardando */
@@ -11,6 +13,11 @@ export type Letter = Omit<DiaryEntry, "createdAt" | "updatedAt"> & {
 /** Lo que se guarda como texto cuando la carta es un dibujo. */
 export const HANDWRITING = "[HANDWRITING]"
 export const isHandwritten = ({ content }: Pick<Letter, "content">): boolean => content === HANDWRITING
+
+/** Lo que se guarda cuando la carta no tiene título: es una marca, en pantalla va traducida. */
+export const UNTITLED = "Sin título"
+export const titleOf = ({ title }: Pick<Letter, "title">, language: Language): string =>
+  title === UNTITLED ? letterTexts[language].untitled : title
 
 /* ───────── buscar ───────── */
 
@@ -54,20 +61,24 @@ export function groupByDay<L extends Letter>(letters: L[]): { day: string; lette
 
 /* ───────── fechas ───────── */
 
-const longDay = new Intl.DateTimeFormat("es", { weekday: "long", day: "numeric", month: "long" })
-const longDayWithYear = new Intl.DateTimeFormat("es", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
-
-export function dayLabel(day: string, today: string): string {
-  if (day === today) return "Hoy"
-  if (day === addDays(today, -1)) return "Ayer"
-  const [year, month, date] = day.split("-").map(Number)
-  const text = (day.slice(0, 4) === today.slice(0, 4) ? longDay : longDayWithYear).format(new Date(year, month - 1, date))
+export function dayLabel(day: string, today: string, language: Language): string {
+  const t = letterTexts[language]
+  if (day === today) return t.today
+  if (day === addDays(today, -1)) return t.yesterday
+  const isThisYear = day.slice(0, 4) === today.slice(0, 4)
+  const text = formatKey(
+    day,
+    { weekday: "long", day: "numeric", month: "long", ...(!isThisYear && { year: "numeric" }) },
+    language,
+  )
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
-export const writtenAt = (createdAt: string | undefined, locale = "es-CO"): string =>
+export const writtenAt = (createdAt: string | undefined, language: Language): string =>
   createdAt
-    ? new Date(createdAt).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", hour12: true }).replace(/\s/g, " ")
+    ? new Date(createdAt)
+        .toLocaleTimeString(LOCALES[language], { hour: "numeric", minute: "2-digit", hour12: true })
+        .replace(/\s/g, " ")
     : ""
 
 /* ───────── textos ───────── */
@@ -100,13 +111,19 @@ export function bookPages(text: string): string[] {
 
 const RECENT_DAYS = 30
 
-export function latestNews(letters: Letter[], partner: { id: string; name: string } | null, today: string): string {
-  if (!partner) return "Este diario es para dos"
+export function latestNews(
+  letters: Letter[],
+  partner: { id: string; name: string } | null,
+  today: string,
+  language: Language,
+): string {
+  const t = letterTexts[language]
+  if (!partner) return t.forTwo
+  const { name } = partner
   const latest = sortLetters(letters.filter(({ userId }) => userId === partner.id))[0]
-  if (!latest) return `Todavía no hay cartas de ${partner.name}`
+  if (!latest) return t.noneFrom(name)
   const days = daysBetween(latest.date, today)
-  if (days <= 0) return `${partner.name} te dejó una carta hoy`
-  if (days === 1) return `${partner.name} te dejó una carta ayer`
-  if (days <= RECENT_DAYS) return `La última carta de ${partner.name} es de hace ${days} días`
-  return `${partner.name} lleva un tiempo sin escribir`
+  if (days <= 0) return t.leftToday(name)
+  if (days === 1) return t.leftYesterday(name)
+  return days <= RECENT_DAYS ? t.lastWas(name, days) : t.longAgo(name)
 }

@@ -64,9 +64,10 @@ it("al girar el celular se sigue viendo la página que se estaba mirando", () =>
 describe("texto de la posición", () => {
   const wide = { pages: PAGES, spread: true }
   it("nombra una o dos páginas, contando desde 1", () => {
-    expect(positionLabel(CLOSED, wide)).toBe("Álbum cerrado")
-    expect(positionLabel(openAt(0, wide), wide)).toBe("Página 1 de 8")
-    expect(positionLabel(openAt(3, wide), wide)).toBe("Páginas 4 y 5 de 8")
-    expect(positionLabel(openAt(3, wide), { pages: PAGES, spread: false })).toBe("Página 4 de 8")
+    expect(positionLabel(CLOSED, wide, "es")).toBe("Álbum cerrado")
+    expect(positionLabel(openAt(0, wide), wide, "es")).toBe("Página 1 de 8")
+    expect(positionLabel(openAt(3, wide), wide, "es")).toBe("Páginas 4 y 5 de 8")
+    expect(positionLabel(openAt(3, wide), { pages: PAGES, spread: false }, "es")).toBe("Página 4 de 8")
+    expect(positionLabel(openAt(3, wide), wide, "en")).toBe("Pages 4 and 5 of 8")
   })
 })

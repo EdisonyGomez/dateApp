@@ -13,6 +13,8 @@ import { FunctionsHttpError } from "@supabase/supabase-js"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/contexts/AuthProvider"
 import { toast } from "sonner"
+import { calendarTexts } from "@/components/calendar/texts"
+import { textsNow } from "@/lib/i18n"
 import { buildConsentUrl, isGoogleConfigured } from "@/lib/google/oauth"
 
 export interface GoogleStatus {
@@ -89,12 +91,13 @@ export function useGoogleCalendar({ onSynced }: Options = {}) {
         if (error) throw error
         const r = data ?? {}
         if (!opts.silent) {
+          const t = textsNow(calendarTexts).google
           const toGoogle = total(r.pushed)
           const fromGoogle = total(r.pulled)
           toast.success(
             toGoogle + fromGoogle > 0
-              ? `Sincronizado · ${toGoogle} enviados, ${fromGoogle} recibidos`
-              : "Todo al día con Google Calendar",
+              ? t.synced(toGoogle, fromGoogle)
+              : t.upToDate,
           )
         }
         // refresca la UI solo si el pull trajo cambios (evita re-render inútil cada 60s)
@@ -105,13 +108,13 @@ export function useGoogleCalendar({ onSynced }: Options = {}) {
           // corta el polling y hace que el botón pase a "Reconectar"
           setStatus((s) => (s ? { ...s, connected: false } : s))
           // se avisa aunque el sync sea silencioso: requiere acción del usuario
-          toast.error("La conexión con Google Calendar venció. Toca el ícono de Google para reconectar.", {
+          toast.error(textsNow(calendarTexts).google.expiredHint, {
             id: "google-reauth",
           })
           return null
         }
         console.error("google sync failed:", e)
-        if (!opts.silent) toast.error("Falló la sincronización con Google")
+        if (!opts.silent) toast.error(textsNow(calendarTexts).google.syncFailed)
         return null
       } finally {
         if (!opts.background) setSyncing(false)
@@ -137,16 +140,16 @@ export function useGoogleCalendar({ onSynced }: Options = {}) {
     window.history.replaceState({}, "", window.location.pathname + (qs ? `?${qs}` : ""))
 
     if (g === "connected") {
-      toast.success("Google Calendar conectado 💕")
+      toast.success(textsNow(calendarTexts).google.connected)
       fetchStatus()
       // primer sync: empuja lo que ya tenés y trae lo que haya en Google
       sync({ silent: true }).then((r) => {
         if (!r) return
         const sent = total(r.pushed)
-        if (sent > 0) toast.success(`${sent} eventos enviados a Google Calendar`)
+        if (sent > 0) toast.success(textsNow(calendarTexts).google.sent(sent))
       })
     } else {
-      toast.error("No se pudo conectar Google Calendar")
+      toast.error(textsNow(calendarTexts).google.connectFailed)
     }
   }, [fetchStatus, sync])
 
@@ -190,7 +193,8 @@ export function useGoogleCalendar({ onSynced }: Options = {}) {
   const connect = useCallback(async () => {
     if (!user) return
     if (!isGoogleConfigured()) {
-      toast.error("Falta configurar VITE_GOOGLE_CLIENT_ID")
+      console.error("Falta configurar VITE_GOOGLE_CLIENT_ID")
+      toast.error(textsNow(calendarTexts).google.notReady)
       return
     }
     setConnecting(true)
@@ -203,7 +207,7 @@ export function useGoogleCalendar({ onSynced }: Options = {}) {
       window.location.href = buildConsentUrl(data as string)
     } catch (e) {
       console.error("google connect failed:", e)
-      toast.error("No se pudo iniciar la conexión con Google")
+      toast.error(textsNow(calendarTexts).google.connectFailed)
       setConnecting(false)
     }
   }, [user])

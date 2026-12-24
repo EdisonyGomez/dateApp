@@ -6,6 +6,8 @@ import { useAuth } from "@/contexts/AuthProvider"
 import { Button } from "@/components/ui/button"
 import { toast } from "sonner"
 import { Upload, Camera, Loader2, User, X, Heart, Sparkles } from "lucide-react"
+import { useTexts } from "@/hooks/useLanguage"
+import { pictureTexts } from "./texts"
 
 interface AvatarUploaderProps {
   onAvatarUpdate?: (url: string) => void
@@ -13,6 +15,7 @@ interface AvatarUploaderProps {
 }
 
 export const AvatarUploader: React.FC<AvatarUploaderProps> = ({ onAvatarUpdate, size = "lg" }) => {
+  const t = useTexts(pictureTexts)
   const { user } = useAuth()
   const fileRef = useRef<HTMLInputElement | null>(null)
   const [uploading, setUploading] = useState(false)
@@ -64,12 +67,12 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({ onAvatarUpdate, 
 
   const handleFileSelect = (file: File) => {
     if (!file.type.startsWith("image/")) {
-      toast.error("Por favor selecciona una imagen válida")
+      toast.error(t.invalid)
       return
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      toast.error("La imagen debe ser menor a 5MB")
+      toast.error(t.tooLarge)
       return
     }
 
@@ -85,7 +88,7 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({ onAvatarUpdate, 
 
   const handleUpload = async (file: File) => {
     if (!user) {
-      toast.error("Debes estar autenticado")
+      toast.error(t.signInFirst)
       return
     }
 
@@ -121,7 +124,7 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({ onAvatarUpdate, 
       setPreviewUrl(null)
       onAvatarUpdate?.(publicUrl)
 
-      toast.success("¡Foto de perfil actualizada!")
+      toast.success(t.updated)
 
       // Limpiar input
       if (fileRef.current) {
@@ -129,7 +132,7 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({ onAvatarUpdate, 
       }
     } catch (error) {
       console.error("Error uploading avatar:", error)
-      toast.error("Error al subir la imagen")
+      toast.error(t.failed)
       setPreviewUrl(null)
     } finally {
       setUploading(false)
@@ -192,7 +195,7 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({ onAvatarUpdate, 
           {currentImageUrl ? (
             <img
               src={`${currentImageUrl}?v=${Date.now()}`}
-              alt="Avatar"
+              alt={t.alt}
               className="w-full h-full object-cover transition-all duration-300 group-hover:brightness-75"
             />
           ) : (
@@ -237,7 +240,7 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({ onAvatarUpdate, 
           duration-300 
           cursor-pointer
           hover:bg-pink-50
-          ${dragOver ? "border-pink-400 bg-pink-50 scale-105" : "border-pink-200 hover:border-pink-300"}
+          ${dragOver ? "border-pink-400 bg-pink-50 scale-105" : "border-pink-200 bg-white hover:border-pink-300"}
           ${uploading ? "pointer-events-none opacity-50" : ""}
         `}
         onDragOver={handleDragOver}
@@ -254,10 +257,10 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({ onAvatarUpdate, 
 
           <div>
             <p className="text-lg font-semibold text-gray-700">
-              {dragOver ? "¡Suelta tu imagen aquí!" : "Sube tu foto de perfil"}
+              {dragOver ? t.drop : t.upload}
             </p>
-            <p className="text-sm text-gray-500 mt-1">Arrastra una imagen o haz clic para seleccionar</p>
-            <p className="text-xs text-gray-400 mt-2">PNG, JPG hasta 5MB</p>
+            <p className="text-sm text-gray-500 mt-1">{t.uploadHint}</p>
+            <p className="text-xs text-gray-400 mt-2">{t.formats}</p>
           </div>
         </div>
 
@@ -284,12 +287,12 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({ onAvatarUpdate, 
           {uploading ? (
             <>
               <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              Subiendo...
+              {t.uploading}
             </>
           ) : (
             <>
               <Camera className="w-4 h-4 mr-2" />
-              Cambiar Foto
+              {t.change}
             </>
           )}
         </Button>
@@ -304,7 +307,7 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({ onAvatarUpdate, 
             className="border-pink-300 text-pink-700 hover:bg-pink-50 rounded-xl"
           >
             <X className="w-4 h-4 mr-2" />
-            Cancelar
+            {t.cancel}
           </Button>
         )}
       </div>

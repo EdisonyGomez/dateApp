@@ -9,7 +9,9 @@ import type { AlbumPhoto } from "@/lib/album/types"
 import type { BookEvents, BookFactory, BookSource, MountedBook } from "@/lib/album/view/book"
 import { createFlatBook } from "@/lib/album/view/flatBook"
 import { describePhoto } from "@/lib/album/words"
+import { useLanguage, useTexts } from "@/hooks/useLanguage"
 import { useDeviceTier, type DeviceTier } from "@/lib/useDeviceTier"
+import { albumTexts } from "./texts"
 
 interface Props {
   book: BookController
@@ -39,6 +41,8 @@ const chooseBook = async (tier: DeviceTier, no3D: boolean): Promise<BookFactory>
 export function BookStage({ book, source, onPhoto, onAdd, children }: Props) {
   const state = useSyncExternalStore(book.subscribe, () => book.state)
   const tier = useDeviceTier()
+  const t = useTexts(albumTexts)
+  const language = useLanguage()
   const host = useRef<HTMLDivElement>(null)
   const [no3D, setNo3D] = useState(false)
   const [ready, setReady] = useState(false)
@@ -126,29 +130,29 @@ export function BookStage({ book, source, onPhoto, onAdd, children }: Props) {
         className="album-stage"
         role="group"
         tabIndex={0}
-        aria-label="Álbum. Usa las flechas del teclado para pasar las páginas."
+        aria-label={t.book}
         aria-busy={!ready}
         onKeyDown={onKeyDown}
       >
-        {!ready && <p className="album-loading">Preparando el álbum…</p>}
+        {!ready && <p className="album-loading">{t.preparing}</p>}
       </div>
 
       <button
         type="button"
         className="album-round album-previous"
-        aria-label={state.position.page === 0 ? "Cerrar el álbum" : "Página anterior"}
+        aria-label={state.position.page === 0 ? t.close : t.previousPage}
         disabled={!state.position.open || state.revealing}
         onClick={book.previous}
       >
         <ChevronLeft aria-hidden />
       </button>
       <output className="album-where" aria-live="polite">
-        {state.revealing ? "Toca para saltar" : positionLabel(state.position, shape)}
+        {state.revealing ? t.tapToSkip : positionLabel(state.position, shape, language)}
       </output>
       <button
         type="button"
         className="album-round album-next"
-        aria-label={state.position.open ? "Página siguiente" : "Abrir el álbum"}
+        aria-label={state.position.open ? t.nextPage : t.open}
         disabled={!canGoNext(state.position, shape) || state.revealing}
         onClick={book.next}
       >
@@ -158,11 +162,11 @@ export function BookStage({ book, source, onPhoto, onAdd, children }: Props) {
 
       {/* lo que se ve en el lienzo, al alcance del teclado y del lector de pantalla */}
       {inSight.length > 0 && !state.revealing && (
-        <ul className="album-in-sight" aria-label="Fotos en estas páginas">
+        <ul className="album-in-sight" aria-label={t.onThesePages}>
           {inSight.map((photo) => (
             <li key={photo.id}>
               <button type="button" onClick={() => onPhoto(photo)}>
-                Decorar: {describePhoto(photo)}
+                {t.decorate(describePhoto(photo, language))}
               </button>
             </li>
           ))}

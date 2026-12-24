@@ -1,36 +1,23 @@
-/** Frases del álbum que dependen de cantidades y fechas. */
+/** Frases del álbum que salen de las fotos. */
 
+import { formatKey } from "@/lib/date"
+import type { Language } from "@/lib/i18n"
+import { albumWords } from "./texts"
 import type { AlbumPhoto } from "./types"
 
-const dateOf = (key: string) => {
-  const [year, month, day] = key.split("-").map(Number)
-  return new Date(year, month - 1, day)
-}
-const month = new Intl.DateTimeFormat("es", { month: "long", year: "numeric" })
-const day = new Intl.DateTimeFormat("es", { day: "numeric", month: "long", year: "numeric" })
-
-const count = (photos: number) => (photos === 1 ? "1 foto" : `${photos} fotos`)
-
-export function albumSubtitle(photos: AlbumPhoto[]): string {
-  if (photos.length === 0) return "Listo para la primera foto"
+export function albumSubtitle(photos: AlbumPhoto[], language: Language): string {
+  const t = albumWords[language]
+  if (photos.length === 0) return t.ready
   const first = photos.map((photo) => photo.takenOn).sort()[0]
-  return `${count(photos.length)}, desde ${month.format(dateOf(first))}`
+  return t.since(photos.length, formatKey(first, { month: "long", year: "numeric" }, language))
 }
 
-export const describePhoto = (photo: Pick<AlbumPhoto, "caption" | "takenOn">): string =>
-  photo.caption || `Foto del ${day.format(dateOf(photo.takenOn))}`
+export function describePhoto({ caption, takenOn }: Pick<AlbumPhoto, "caption" | "takenOn">, language: Language): string {
+  const day = () => formatKey(takenOn, { day: "numeric", month: "long", year: "numeric" }, language)
+  return caption || albumWords[language].photoFrom(day())
+}
 
-export const pasteLabel = (photos: number): string => `Pegar ${count(photos)}`
-
-export const partnerPasted = (name: string | undefined, photos: number): string =>
-  `${name || "Tu pareja"} pegó ${photos === 1 ? "una foto" : count(photos)}`
-
-export const unreadableNotice = (names: string[]): string =>
-  names.length === 1
-    ? `“${names[0]}” no se pudo abrir. Guárdala como JPG y prueba de nuevo.`
-    : `${names.length} fotos no se pudieron abrir. Guárdalas como JPG y prueba de nuevo.`
-
-export function unpastedNotice(failed: number, pasted: number): string {
-  if (pasted === 0) return `${failed === 1 ? "La foto no se pudo" : "Las fotos no se pudieron"} subir. Revisa tu conexión e inténtalo de nuevo.`
-  return `${failed === 1 ? "Una foto no se pudo" : `${failed} fotos no se pudieron`} subir. Las demás ya están en el álbum.`
+export function unpastedNotice(failed: number, pasted: number, language: Language): string {
+  const { noneUploaded, someUploaded } = albumWords[language]
+  return pasted === 0 ? noneUploaded(failed) : someUploaded(failed)
 }

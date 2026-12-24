@@ -11,6 +11,8 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/contexts/AuthProvider"
 import { toast } from "sonner"
+import { calendarTexts } from "@/components/calendar/texts"
+import { textsNow } from "@/lib/i18n"
 import { excludeOccurrence, endSeriesBefore, isFirstOccurrence } from "@/lib/calendar/recurrence"
 import { categoryFromColor, isCategoryId, type CategoryId } from "@/lib/calendar/eventCategory"
 
@@ -108,7 +110,7 @@ const normalize = (row: PlanRow): Plan => ({
   // Si no es válida, se deriva del color; si tampoco, cae en la categoría default.
   category: isCategoryId(row.category) ? row.category : categoryFromColor(row.color).id,
   created_by: row.created_by,
-  created_by_name: row.profiles?.name || "Desconocido",
+  created_by_name: row.profiles?.name || textsNow(calendarTexts).someone,
   plan_type: row.plan_type ?? "individual",
   created_at: row.created_at,
 })
@@ -236,7 +238,7 @@ export function useSharedPlans({ onPartnerInsert }: UseSharedPlansOptions = {}) 
   const addPlan = useCallback(
     async (input: NewPlanInput): Promise<boolean> => {
       if (!user) {
-        toast.error("You must be logged in to create plans")
+        toast.error(textsNow(calendarTexts).signInFirst)
         return false
       }
       const { data, error } = await supabase
@@ -265,7 +267,7 @@ export function useSharedPlans({ onPartnerInsert }: UseSharedPlansOptions = {}) 
         .single()
 
       if (error) {
-        toast.error("Failed to create")
+        toast.error(textsNow(calendarTexts).createFailed)
         console.error("Error creating plan:", error)
         return false
       }
@@ -279,7 +281,7 @@ export function useSharedPlans({ onPartnerInsert }: UseSharedPlansOptions = {}) 
           .catch((e) => console.error("notify-partner invoke failed:", e))
       }
 
-      toast.success(input.is_task ? "Task created!" : "Plan created!")
+      toast.success(input.is_task ? textsNow(calendarTexts).taskCreated : textsNow(calendarTexts).planCreated)
       await fetchPlans()
       return true
     },
@@ -309,11 +311,11 @@ export function useSharedPlans({ onPartnerInsert }: UseSharedPlansOptions = {}) 
         .eq("id", id)
 
       if (error) {
-        toast.error("Failed to save changes")
+        toast.error(textsNow(calendarTexts).saveFailed)
         console.error("Error updating plan:", error)
         return false
       }
-      toast.success("Changes saved!")
+      toast.success(textsNow(calendarTexts).saved)
       await fetchPlans()
       return true
     },
@@ -324,10 +326,10 @@ export function useSharedPlans({ onPartnerInsert }: UseSharedPlansOptions = {}) 
     async (id: string) => {
       const { error } = await supabase.from("shared_plans").delete().eq("id", id)
       if (error) {
-        toast.error("Failed to delete")
+        toast.error(textsNow(calendarTexts).deleteFailed)
         return
       }
-      toast.success("Deleted")
+      toast.success(textsNow(calendarTexts).deleted)
       setPlans((prev) => prev.filter((p) => p.id !== id))
     },
     [],
@@ -339,7 +341,7 @@ export function useSharedPlans({ onPartnerInsert }: UseSharedPlansOptions = {}) 
       setPlans((prev) => prev.map((p) => (p.id === id ? { ...p, rrule } : p)))
       const { error } = await supabase.from("shared_plans").update({ rrule }).eq("id", id)
       if (error) {
-        toast.error("Failed to update series")
+        toast.error(textsNow(calendarTexts).saveFailed)
         await fetchPlans()
       }
     },
@@ -351,7 +353,7 @@ export function useSharedPlans({ onPartnerInsert }: UseSharedPlansOptions = {}) 
     async (plan: Plan, dateKey: string) => {
       if (!plan.rrule) return removePlan(plan.id)
       await patchRrule(plan.id, excludeOccurrence(plan.rrule, dateKey))
-      toast.success("Event deleted")
+      toast.success(textsNow(calendarTexts).deleted)
     },
     [patchRrule, removePlan],
   )
@@ -362,7 +364,7 @@ export function useSharedPlans({ onPartnerInsert }: UseSharedPlansOptions = {}) 
       if (!plan.rrule) return removePlan(plan.id)
       if (isFirstOccurrence(plan.rrule, dateKey)) return removePlan(plan.id)
       await patchRrule(plan.id, endSeriesBefore(plan.rrule, dateKey))
-      toast.success("This and following events deleted")
+      toast.success(textsNow(calendarTexts).futureDeleted)
     },
     [patchRrule, removePlan],
   )
@@ -376,7 +378,7 @@ export function useSharedPlans({ onPartnerInsert }: UseSharedPlansOptions = {}) 
         .update({ completed })
         .eq("id", id)
       if (error) {
-        toast.error("Couldn't update the task")
+        toast.error(textsNow(calendarTexts).taskFailed)
         setPlans((prev) =>
           prev.map((p) => (p.id === id ? { ...p, completed: !completed } : p)),
         )

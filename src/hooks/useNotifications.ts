@@ -13,6 +13,8 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { toast } from "sonner"
+import { calendarTexts } from "@/components/calendar/texts"
+import { textsNow } from "@/lib/i18n"
 import {
   pushSupported,
   registerServiceWorker,
@@ -77,21 +79,21 @@ export function useNotifications() {
   const enablePush = useCallback(
     async (userId: string): Promise<boolean> => {
       if (!pushSupported()) {
-        toast.error("Push notifications aren't supported on this device")
+        toast.error(textsNow(calendarTexts).pushUnsupported)
         return false
       }
       if (!VAPID_PUBLIC_KEY) {
-        toast.error("Push isn't configured yet (missing VAPID key)")
+        toast.error(textsNow(calendarTexts).pushNotReady)
         return false
       }
       const p = await requestPermission()
       if (p !== "granted") {
-        toast.error("Notification permission denied")
+        toast.error(textsNow(calendarTexts).pushDenied)
         return false
       }
       const ok = await subscribeToPush(userId)
       setPushEnabled(ok)
-      if (ok) toast.success("Push notifications enabled 🎉")
+      if (ok) toast.success(textsNow(calendarTexts).pushEnabled)
       return ok
     },
     [requestPermission],
@@ -100,7 +102,7 @@ export function useNotifications() {
   const disablePush = useCallback(async (userId: string) => {
     await unsubscribeFromPush(userId)
     setPushEnabled(false)
-    toast("Push notifications disabled")
+    toast(textsNow(calendarTexts).pushDisabled)
   }, [])
 
   return {
