@@ -1,0 +1,743 @@
+/*
+ * Juntitos. Todo se mide contra el espacio que tiene el componente (cqi) y no contra
+ * la pantalla; solo la altura de la mesa mira la ventana, para caber entera en ella.
+ */
+
+.album,
+.album-notice,
+.album-dialog {
+  --ink: #5e3350;
+  --milk: #fffdfa;
+  --line: #f0bccb;
+  --cherry: #d63a64;
+  --cherry-deep: #a92a4e;
+  color: var(--ink);
+}
+
+.album {
+  /* la mesa es más ancha que el resto del diario; el tope evita que el álbum se pierda en un monitor */
+  margin-inline: calc(50% - min(50vw - 8px, 680px));
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+}
+
+/* ───────── mantel ───────── */
+
+.album-cloth {
+  --check: color-mix(in srgb, var(--cloth, #a9d5f3) 62%, transparent);
+  background-color: var(--milk, #fffdfa);
+  background-image: linear-gradient(90deg, var(--check) 50%, transparent 50%), linear-gradient(var(--check) 50%, transparent 50%);
+  background-size: 44px 44px;
+}
+
+.album-table {
+  border-radius: 26px;
+  overflow: clip;
+  scroll-margin-block: 12px;
+  box-shadow: 0 10px 30px rgb(94 51 80 / 0.14);
+}
+
+/* ───────── el álbum ───────── */
+
+/* angosto: los controles van debajo, en una repisa con borde de encaje */
+.album-book {
+  position: relative;
+  display: grid;
+  grid-template:
+    "stage stage stage stage stage"
+    ". previous where next ."
+    "actions actions actions actions actions" / 1fr auto minmax(0, max-content) auto 1fr;
+  align-items: center;
+  column-gap: 10px;
+
+  > :not(.album-stage) {
+    z-index: 2;
+  }
+  /* la patita entra y sale por detrás de la repisa: no se ve dónde termina el dibujo */
+  &::before,
+  &::after {
+    content: "";
+    z-index: 1;
+    grid-column: 1 / -1;
+  }
+  &::before {
+    grid-row: 1;
+    align-self: end;
+    height: 11px;
+    background: radial-gradient(circle at 50% 100%, var(--milk) 10.5px, transparent 11px) 0 0 / 22px 11px round;
+    filter: drop-shadow(0 -2px 2px rgb(94 51 80 / 0.12));
+  }
+  &::after {
+    grid-row: 2 / -1;
+    align-self: stretch;
+    background: var(--milk);
+  }
+}
+
+.album-stage {
+  --tall: min(138cqi, 100svh - 176px);
+  grid-area: stage;
+  position: relative;
+  height: clamp(290px, max(var(--tall), min(100svh - 20px, 420px)), 820px);
+  cursor: pointer;
+}
+@container (min-width: 640px) {
+  .album-stage {
+    --tall: min(80cqi, 100svh - 176px);
+  }
+}
+/* acostado: se guarda lugar a los lados para los controles y todo cabe en la primera vista */
+@media (orientation: landscape) {
+  @container (min-width: 780px) {
+    .album-stage {
+      height: clamp(290px, min(max(100svh - 218px, min(100svh - 20px, 420px)), (100cqi - 360px) * 0.795), 820px);
+    }
+  }
+}
+
+.album-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  font-weight: 600;
+}
+
+.album-previous {
+  grid-area: previous;
+}
+.album-next {
+  grid-area: next;
+}
+.album-where {
+  grid-area: where;
+  min-width: 11em;
+  padding: 9px 14px;
+  border-radius: 99px;
+  background: #ffeef3;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+:is(.album-previous, .album-where, .album-next) {
+  margin-top: 14px;
+}
+.album-actions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-block: 14px 20px;
+}
+
+@container (max-width: 479px) {
+  .album-dress {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 48px;
+    padding: 0;
+
+    span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+}
+
+/* con espacio, las flechas quedan junto al álbum */
+.album-book:is([data-beside="arrows"], [data-beside="everything"]) {
+  grid-template:
+    "stage stage stage stage"
+    ". where actions ." / 1fr auto auto 1fr;
+
+  .album-previous,
+  .album-next {
+    grid-area: stage;
+    margin: 0 14px;
+  }
+  .album-next {
+    justify-self: end;
+  }
+  .album-where,
+  .album-actions {
+    margin-block: 14px 18px;
+  }
+}
+
+/* y con más espacio, todo lo demás también */
+.album-book[data-beside="everything"] {
+  grid-template: "stage" / minmax(0, 1fr);
+
+  &::before,
+  &::after {
+    content: none;
+  }
+
+  /* a la izquierda: abajo a la derecha vive el botón flotante de la sorpresa diaria */
+  .album-where,
+  .album-actions {
+    grid-area: stage;
+    justify-self: start;
+    margin: 18px 14px 20px;
+  }
+  .album-where {
+    align-self: start;
+    min-width: 0;
+    background: var(--milk);
+  }
+  .album-actions {
+    align-self: end;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .album-cta,
+  .album-quiet {
+    padding-inline: 14px;
+  }
+}
+
+/* lo que se ve en el lienzo, en texto: solo aparece al recorrerlo con el teclado */
+.album-in-sight {
+  position: absolute;
+  inset: 8px 8px auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  &:not(:focus-within) {
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  button {
+    min-height: 44px;
+    padding: 8px 16px;
+    border-radius: 99px;
+    background: var(--milk);
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgb(94 51 80 / 0.25);
+  }
+}
+
+/* ───────── botones ───────── */
+
+.album-cta,
+.album-quiet,
+.album-danger,
+.album-round {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  border-radius: 99px;
+  font-weight: 700;
+  transition: translate 0.12s ease-out, box-shadow 0.12s ease-out, background-color 0.15s ease-out;
+
+  svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+  }
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.album-cta {
+  --drop: 5px;
+  padding: 10px 24px;
+  background: var(--cherry);
+  color: #fff;
+  box-shadow: 0 var(--drop) 0 var(--cherry-deep);
+
+  &:hover:not(:disabled) {
+    background: #c92f58;
+  }
+  &:active:not(:disabled) {
+    --drop: 1px;
+    translate: 0 4px;
+  }
+}
+
+.album-quiet,
+.album-danger {
+  padding: 10px 20px;
+  border: 2px solid var(--line);
+  background: var(--milk);
+
+  &:hover:not(:disabled) {
+    background: #ffeef3;
+  }
+  &:active:not(:disabled) {
+    translate: 0 2px;
+  }
+}
+
+.album-danger {
+  border-color: var(--cherry);
+  color: #b02650;
+}
+
+.album-round {
+  flex: none;
+  width: 48px;
+  background: var(--milk);
+  color: var(--cherry);
+  box-shadow: 0 4px 12px rgb(94 51 80 / 0.2);
+
+  svg {
+    width: 26px;
+    height: 26px;
+    stroke-width: 3;
+  }
+  &:hover:not(:disabled) {
+    background: #ffeef3;
+  }
+  &:active:not(:disabled) {
+    translate: 0 2px;
+    box-shadow: 0 1px 4px rgb(94 51 80 / 0.3);
+  }
+}
+
+:is(.album, .album-notice, .album-dialog) :is(button, a, input, [tabindex]):focus-visible {
+  outline: 3px solid var(--cherry-deep);
+  outline-offset: 3px;
+}
+.album-stage:focus-visible {
+  outline-offset: -6px !important;
+  border-radius: 24px;
+}
+
+/* ───────── todas las fotos ───────── */
+
+.album-all {
+  padding-inline: 8px;
+
+  h3 {
+    margin-bottom: 14px;
+    font: 400 28px/1.1 "Cherry Bomb One", Quicksand, sans-serif;
+  }
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(clamp(88px, 14cqi, 148px), 1fr));
+    gap: clamp(8px, 1.4cqi, 16px);
+  }
+  button {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 4px solid var(--milk);
+    background: #fbdde6;
+    box-shadow: 0 4px 12px rgb(94 51 80 / 0.16);
+    transition: rotate 0.18s ease-out, scale 0.18s ease-out;
+  }
+  button:hover {
+    rotate: -1.5deg;
+    scale: 1.03;
+  }
+  button:active {
+    scale: 0.97;
+  }
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+/* ───────── avisos ───────── */
+
+.album-notice {
+  display: grid;
+  place-items: center;
+  min-height: min(70svh, 560px);
+  padding: 20px;
+  border-radius: 26px;
+}
+
+.album-notice__card {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  max-width: 430px;
+  padding: 26px clamp(18px, 5vw, 36px) 32px;
+  border-radius: 24px;
+  background: var(--milk);
+  text-align: center;
+  box-shadow: 0 10px 28px rgb(94 51 80 / 0.18);
+
+  canvas {
+    width: min(230px, 60vw);
+  }
+  h2 {
+    font: 400 clamp(26px, 7vw, 34px) / 1.1 "Cherry Bomb One", Quicksand, sans-serif;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+}
+
+/* ───────── diálogos ───────── */
+
+.album-dialog {
+  width: min(100vw, 860px);
+  max-width: none;
+  max-height: calc(100dvh - 20px);
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: 26px 26px 0 0;
+  background: var(--milk);
+  container-type: inline-size;
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  &::backdrop {
+    background: rgb(94 51 80 / 0.5);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+  &:modal {
+    overscroll-behavior: contain;
+  }
+}
+
+.album-dialog__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px 10px 20px;
+
+  h1 {
+    font: 400 28px/1.1 "Cherry Bomb One", Quicksand, sans-serif;
+  }
+}
+
+.album-dialog__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* al enfocar un campo, que no quede tapado por el pie */
+  scroll-padding-block: 16px 100px;
+}
+.album-split {
+  /* ni por la vista previa */
+  scroll-padding-top: calc(min(34dvh, 78cqi) + 76px);
+}
+
+.album-dialog__end {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: grid;
+  gap: 10px;
+  padding: 12px 20px max(18px, env(safe-area-inset-bottom));
+  border-top: 2px dotted var(--line);
+  background: var(--milk);
+
+  p {
+    color: #b02650;
+    font-weight: 600;
+  }
+  progress {
+    width: 100%;
+    accent-color: var(--cherry);
+  }
+}
+
+.album-form {
+  display: grid;
+  align-content: start;
+  gap: 20px;
+  min-width: 0;
+  padding: 18px 20px 24px;
+}
+
+/* la vista previa se queda a la vista mientras se prueban marcos */
+.album-preview {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 8px;
+
+  canvas {
+    height: min(34dvh, 78cqi);
+    width: auto;
+    max-width: 100%;
+  }
+  a {
+    padding: 8px 16px;
+    border-radius: 99px;
+    background: var(--milk);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+@container (min-width: 600px) {
+  .album-split {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+    align-items: start;
+    scroll-padding-top: 16px;
+
+    .album-dialog__end {
+      grid-column: 1 / -1;
+      justify-items: end;
+    }
+  }
+  .album-preview {
+    align-self: stretch;
+    align-content: center;
+    padding: 16px;
+
+    canvas {
+      height: auto;
+      width: min(100%, 100dvh - 210px);
+    }
+  }
+}
+
+@media (min-width: 900px) {
+  .album-dialog {
+    margin: auto;
+    border-radius: 26px;
+  }
+}
+
+/* ───────── formularios ───────── */
+
+.album-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 700;
+
+  legend {
+    margin-bottom: 8px;
+  }
+  small {
+    font-size: 14px;
+    font-weight: 500;
+  }
+  /* 16 px o más: con menos, iOS amplía la página al enfocar */
+  input:is([type="text"], [type="date"]) {
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    padding: 8px 14px;
+    border: 2px solid var(--line);
+    border-radius: 14px;
+    background: #fff;
+    font-size: 16px;
+    font-weight: 500;
+    appearance: none;
+  }
+  input::placeholder {
+    color: #8d6a80;
+  }
+}
+
+.album-note {
+  font-size: 15px;
+  text-wrap: pretty;
+}
+
+.album-check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-weight: 700;
+
+  input {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    accent-color: var(--cherry);
+  }
+}
+
+.album-choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.album-choice {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 6px 2px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease-out;
+
+  input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  canvas {
+    width: min(100%, 76px);
+  }
+  &:hover {
+    background: #fff4f7;
+  }
+  &:has(:checked) {
+    border-color: var(--cherry);
+    background: #ffe9ef;
+    box-shadow: inset 0 0 0 1px var(--cherry);
+  }
+  &:has(:focus-visible) {
+    outline: 3px solid var(--cherry-deep);
+    outline-offset: 2px;
+  }
+}
+.album-choices--colors {
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+
+  i {
+    width: 40px;
+    height: 40px;
+    margin: 4px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px rgb(94 51 80 / 0.25);
+  }
+}
+
+.album-take-out {
+  justify-self: start;
+}
+.album-ask {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 16px;
+  background: #ffe9ef;
+
+  p {
+    flex-basis: 100%;
+    font-weight: 600;
+  }
+}
+
+/* ───────── bandeja ───────── */
+
+.album-tray {
+  display: grid;
+  gap: 14px;
+  padding: 6px 16px 18px;
+
+  ul {
+    display: grid;
+    gap: 12px;
+  }
+}
+
+.album-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 8px 14px;
+  align-items: end;
+  padding: 10px;
+  border-radius: 18px;
+  background: #fff1f5;
+
+  img {
+    grid-row: span 2;
+    width: 96px;
+    height: 100%;
+    min-height: 128px;
+    object-fit: cover;
+    border: 4px solid #fff;
+    border-radius: 12px;
+  }
+  .album-round {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+  }
+}
+.album-row--waiting {
+  height: 168px;
+  background: linear-gradient(100deg, #fff1f5 35%, #ffe0e9 50%, #fff1f5 65%) 0 0 / 220% 100%;
+  animation: album-waiting 1.4s linear infinite;
+}
+@keyframes album-waiting {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+.album-round--small {
+  width: 44px;
+  min-height: 44px;
+
+  svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+@container (min-width: 600px) {
+  .album-row {
+    grid-template-columns: 88px minmax(0, 1fr) 176px auto;
+    align-items: center;
+
+    img {
+      grid-row: auto;
+      width: 88px;
+      height: 88px;
+      min-height: 0;
+    }
+    .album-round {
+      position: static;
+      align-self: end;
+      margin-bottom: 2px;
+    }
+  }
+  .album-row--waiting {
+    height: 108px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.album, .album-dialog, .album-notice) * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
