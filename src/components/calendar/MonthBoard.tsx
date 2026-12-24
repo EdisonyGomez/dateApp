@@ -79,7 +79,7 @@ export const MonthBoard = forwardRef<BoardRef, Props>(function MonthBoard(props,
   useEffect(() => {
     if (!byKeyboard.current) return
     byKeyboard.current = false
-    dayOf(selected)?.focus({ preventScroll: true })
+    dayOf(selected)?.focus()
   }, [selected])
 
   const onKeyDown = (event: KeyboardEvent) => {
