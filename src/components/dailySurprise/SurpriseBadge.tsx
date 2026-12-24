@@ -19,7 +19,7 @@ export const SurpriseBadge: React.FC<SurpriseBadgeProps> = ({ onClick, completed
     whileHover={{ scale: 1.08 }}
     whileTap={{ scale: 0.94 }}
     aria-label="Sorpresa del día"
-    className="fixed bottom-5 right-5 z-40 grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-rose-500 to-pink-500 text-white shadow-lg shadow-rose-500/30"
+    className="fixed bottom-[calc(env(safe-area-inset-bottom)+6rem)] right-5 z-40 min-[820px]:bottom-5 grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-rose-500 to-pink-500 text-white shadow-lg shadow-rose-500/30"
   >
     {completed ? <Check className="h-6 w-6" /> : <Gift className="h-6 w-6" />}
     {pending && (

@@ -33,7 +33,7 @@ function CoupleAlbum({ me, partnerId, partnerName, onLinkPartner }: Props & { me
   if (error instanceof PartnerNotLinkedBack) {
     return (
       <AlbumNotice title={`Falta que ${partnerName || "tu pareja"} te vincule`}>
-        <p>El álbum se abre cuando los dos se vinculan entre sí. Pídele que entre a su diario, toque “Link Partner” y escriba tu correo.</p>
+        <p>El álbum se abre cuando los dos se vinculan entre sí. Pídele que entre a su diario, abra el menú de su avatar, toque “Vincular a mi pareja” y escriba tu correo.</p>
         <button type="button" className="album-cta" onClick={retry}>
           Ya me vinculó
         </button>

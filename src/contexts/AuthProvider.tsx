@@ -48,7 +48,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
   }, [])
 
   // 2️⃣ Fetch del perfil propio (tiene partner_id y name)
-  const { data: profile } = useQuery<Profile | null>({
+  const { data: profile, isLoading: profileLoading } = useQuery<Profile | null>({
     queryKey: ['profile', user?.id],
     enabled: !!user,
     queryFn: async () => {
@@ -64,19 +64,21 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
   })
 
   // 3️⃣ Fetch del perfil de la pareja (solo si hay partner_id)
-  const { data: partner } = useQuery<Partner | null>({
+  const { data: partner, isLoading: partnerLoading } = useQuery<Partner | null>({
     queryKey: ['partner', profile?.partner_id],
     enabled: !!profile?.partner_id,
     queryFn: async () => {
       const { data, error } = await supabase
         .from('profiles')
-        .select('id,name,avatar_url')
+        .select('id,name,avatar_url,avatar_look')
         .eq('id', profile!.partner_id!)
         .maybeSingle()
       if (error) throw error
       return data
     },
-    staleTime: Infinity
+    staleTime: Infinity,
+    // la otra persona puede haber cambiado su avatar mientras tanto
+    refetchOnWindowFocus: 'always'
   })
 
   // 4️⃣ Métodos de autenticación
@@ -113,6 +115,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
         session,
         partner: partner ?? null,
         profile: profile ?? null,
+        coupleLoading: profileLoading || partnerLoading,
         loading,
         signUp,
         signIn,

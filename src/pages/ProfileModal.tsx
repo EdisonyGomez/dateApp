@@ -19,26 +19,30 @@ interface ProfileModalProps {
   fallbackColor?: string
   isCurrentUser?: boolean
   initialProfile?: { name?: string; avatar_url?: string | null }
+  /** botón que lo abre; por defecto, la foto de perfil */
+  children?: React.ReactElement
 }
 
 /**
  * Avatar que abre la experiencia de perfil temática (ver + editar inline).
  * Toda la vista/edición vive en <ProfileExperience/>.
  */
-export const ProfileModal: React.FC<ProfileModalProps> = ({ userId, fallbackColor, isCurrentUser = false, initialProfile }) => {
+export const ProfileModal: React.FC<ProfileModalProps> = ({ userId, fallbackColor, isCurrentUser = false, initialProfile, children }) => {
   const [open, setOpen] = useState(false)
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <span className="inline-flex cursor-pointer rounded-full transition-all duration-300 hover:scale-110 hover:rotate-2">
-          <UserAvatar
-            name={initialProfile?.name || "Usuario"}
-            avatarUrl={initialProfile?.avatar_url || undefined}
-            size="xl"
-            fallbackColor={fallbackColor}
-          />
-        </span>
+        {children ?? (
+          <span className="inline-flex cursor-pointer rounded-full transition-all duration-300 hover:scale-110 hover:rotate-2">
+            <UserAvatar
+              name={initialProfile?.name || "Usuario"}
+              avatarUrl={initialProfile?.avatar_url || undefined}
+              size="xl"
+              fallbackColor={fallbackColor}
+            />
+          </span>
+        )}
       </DialogTrigger>
 
       <DialogContent className="h-[92vh] w-[1100px] max-w-[96vw] overflow-hidden rounded-3xl border-0 p-0 shadow-2xl">
