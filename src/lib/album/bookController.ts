@@ -108,11 +108,13 @@ export class BookController {
 
   reveal(photoIds: string[]) {
     this.queued.push(...photoIds)
-    this.startQueued()
+    if (this.state.revealing) this.set({ hidden: new Set([...this.state.hidden, ...photoIds]) })
+    else this.startQueued()
   }
 
   skipReveal = () => {
     if (!this.state.revealing) return
+    this.queued = []
     this.set({ revealing: false, hidden: NONE })
     this.view?.finishPasting()
   }

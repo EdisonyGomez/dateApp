@@ -143,7 +143,7 @@ export function BookStage({ book, source, onPhoto, onAdd, children }: Props) {
         <ChevronLeft aria-hidden />
       </button>
       <output className="album-where" aria-live="polite">
-        {state.revealing ? "Toca el álbum para saltar" : positionLabel(state.position, shape)}
+        {state.revealing ? "Toca para saltar" : positionLabel(state.position, shape)}
       </output>
       <button
         type="button"

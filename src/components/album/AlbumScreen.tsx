@@ -88,8 +88,9 @@ export function AlbumScreen({ album, actions, me, partner }: Props) {
       pictures.retry()
       book.redraw()
     }
-    window.addEventListener("online", retry)
-    return () => window.removeEventListener("online", retry)
+    const back = ["online", "focus"]
+    back.forEach((event) => window.addEventListener(event, retry))
+    return () => back.forEach((event) => window.removeEventListener(event, retry))
   }, [book, pictures])
 
   /* ───────── ver una foto o un estreno ───────── */

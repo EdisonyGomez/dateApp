@@ -160,4 +160,29 @@ describe("estrenar fotos recién pegadas", () => {
     expect(book.state.hidden.size).toBe(0)
     expect(book.state.revealing).toBe(false)
   })
+
+  it("lo que llega mientras se estrena otra foto no se ve hasta que le toca", async () => {
+    view.manual = true
+    book.reveal(["f1"])
+    await settle()
+    book.reveal(["f5"])
+    expect([...book.state.hidden].sort()).toEqual(["f1", "f5"])
+    view.finishPasting()
+    await settle()
+    expect(view.pasted.map((p) => p.photoId)).toEqual(["f1", "f5"])
+    expect([...book.state.hidden]).toEqual(["f5"])
+  })
+
+  it("saltar también vale para lo que estaba en espera", async () => {
+    view.manual = true
+    book.reveal(["f1"])
+    await settle()
+    book.reveal(["f5"])
+    book.skipReveal()
+    await settle()
+    expect(book.state.hidden.size).toBe(0)
+    book.setPages(buildPages(photos(9)))
+    await settle()
+    expect(view.pasted.map((p) => p.photoId)).toEqual(["f1"])
+  })
 })

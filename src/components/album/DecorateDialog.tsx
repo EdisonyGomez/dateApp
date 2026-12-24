@@ -67,12 +67,14 @@ export function DecorateDialog({ photo, picture, onTakeOut, isCover, fullPhotoUr
           }}
         >
           <div className="album-preview album-cloth">
-            <Drawing width={PREVIEW} height={PREVIEW} draw={drawPreview} />
-            {fullPhotoUrl && (
-              <a href={fullPhotoUrl} target="_blank" rel="noreferrer">
-                Ver la foto completa
-              </a>
-            )}
+            <div>
+              <Drawing width={PREVIEW} height={PREVIEW} draw={drawPreview} />
+              {fullPhotoUrl && (
+                <a href={fullPhotoUrl} target="_blank" rel="noreferrer">
+                  Ver la foto completa
+                </a>
+              )}
+            </div>
           </div>
 
           <div className="album-form">
