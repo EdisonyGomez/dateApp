@@ -10,6 +10,7 @@ import {
   CardHeader,
   CardTitle
 } from '@/components/ui/card'
+import { useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/contexts/AuthProvider'
 import { supabase } from '@/lib/supabase'
 import { SupabaseService } from '@/lib/SupabaseService'
@@ -18,6 +19,7 @@ import { Heart, Users } from 'lucide-react'
 
 export const PartnerLinkForm: React.FC = () => {
   const { user } = useAuth()
+  const queryClient = useQueryClient()
   const [partnerEmail, setPartnerEmail] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -62,6 +64,8 @@ export const PartnerLinkForm: React.FC = () => {
 
       toast.success('Partner linked successfully! 💕')
       setPartnerEmail('')
+      // el resto de la app sabe del vínculo por el perfil
+      await queryClient.invalidateQueries({ queryKey: ['profile', user.id] })
     } catch (err) {
       console.error(err)
       toast.error('Failed to link partner')
