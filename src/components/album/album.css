@@ -430,7 +430,8 @@
 }
 
 .album-dialog__body {
-  flex: 1;
+  /* con "flex: 1" (base 0%) Safari lo deja en 0 px de alto, porque el diálogo mide lo que su contenido */
+  flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
