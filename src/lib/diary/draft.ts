@@ -55,6 +55,10 @@ export const toLetterFields = ({ mode, mood, title, text, drawing, photos, date,
   photos: mode === "mano" && drawing ? [...photos, drawing] : photos,
 })
 
+/** La hoja a mano se borra al salir de ella: lo dibujado se conserva como foto de la carta. */
+export const sheetToPhoto = ({ drawing, photos }: Draft): Partial<Draft> =>
+  drawing ? { photos: [...photos, drawing], drawing: "" } : {}
+
 /** Fotos ya subidas que quedarían sueltas si este borrador se descarta. */
 export const strayPhotos = (draft: Pick<Draft, "photos">, saved: Pick<Letter, "photos"> | null): string[] =>
   draft.photos.filter((photo) => !saved?.photos?.includes(photo))

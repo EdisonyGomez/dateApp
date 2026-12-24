@@ -50,6 +50,7 @@ import { DayEventsDialog } from "@/components/calendar/DayEventsDialog"
 import { DeleteRecurringDialog, type DeleteMode } from "@/components/calendar/DeleteRecurringDialog"
 import { CategoryBadge, CategoryTag } from "@/components/calendar/CategoryBadge"
 import { categoryOf } from "@/lib/calendar/eventCategory"
+import { pathTo } from "@/lib/diary/views"
 import { CalendarHeader } from "@/components/calendar/CalendarHeader"
 import { AmbientCanvas } from "@/components/calendar/AmbientCanvas"
 import { motion, AnimatePresence, MotionConfig } from "framer-motion"
@@ -151,8 +152,8 @@ export const SharedCalendar: React.FC = () => {
     if (!planId || !date) return
     const plan = plans.find((p) => p.id === planId)
     if (plan && !isOccurrenceDone(plan, date)) toggleOccurrence(plan, date)
-    // limpia la URL para no re-disparar
-    window.history.replaceState({}, "", window.location.pathname)
+    // limpia la URL para no re-disparar; al recargar se vuelve al calendario
+    window.history.replaceState(window.history.state, "", pathTo("calendar"))
   }, [plans, isOccurrenceDone, toggleOccurrence])
 
   const [view, setView] = useState<View>("month")

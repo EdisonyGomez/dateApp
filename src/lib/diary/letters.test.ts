@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest"
-import { bookPages, dayLabel, excerpt, filterLetters, groupByDay, hasFilters, latestNews, NO_FILTERS, writtenAt, type Letter } from "./letters"
+import {
+  bookPages,
+  dayLabel,
+  excerpt,
+  filterLetters,
+  groupByDay,
+  hasFilters,
+  latestNews,
+  NO_FILTERS,
+  writtenAt,
+  type Letter,
+} from "./letters"
 
 const letter = (fields: Partial<Letter>): Letter => ({
   id: "x",

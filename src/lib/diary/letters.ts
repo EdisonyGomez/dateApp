@@ -3,8 +3,7 @@
 import { addDays, daysBetween } from "@/lib/date"
 import type { DiaryEntry } from "@/types"
 
-export type Letter = Omit<DiaryEntry, "createdAt" | "updatedAt" | "mood"> & {
-  mood: string
+export type Letter = Omit<DiaryEntry, "createdAt" | "updatedAt"> & {
   /** falta mientras la carta se está guardando */
   created_at?: string
 }
@@ -67,7 +66,9 @@ export function dayLabel(day: string, today: string): string {
 }
 
 export const writtenAt = (createdAt: string | undefined, locale = "es-CO"): string =>
-  createdAt ? new Date(createdAt).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", hour12: true }).replace(/\s/g, " ") : ""
+  createdAt
+    ? new Date(createdAt).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", hour12: true }).replace(/\s/g, " ")
+    : ""
 
 /* ───────── textos ───────── */
 
