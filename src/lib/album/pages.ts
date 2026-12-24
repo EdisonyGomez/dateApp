@@ -8,7 +8,7 @@ import type { AlbumPhoto } from "./types"
 export type Page =
   | { kind: "title" }
   | { kind: "photos"; photos: AlbumPhoto[] }
-  | { kind: "next" } // el hueco "Aquí va la próxima"
+  | { kind: "next"; first: boolean } // el hueco "Aquí va la próxima"
   | { kind: "end" }
 
 /** cuántas fotos lleva cada página, en ciclo */
@@ -25,7 +25,7 @@ export function buildPages(photos: AlbumPhoto[]): Page[] {
     pages.push({ kind: "photos", photos: sorted.slice(i, i + size) })
     i += size
   }
-  pages.push({ kind: "next" })
+  pages.push({ kind: "next", first: photos.length === 0 })
   // una hoja tiene dos caras: el total siempre es par
   if (pages.length % 2) pages.push({ kind: "end" })
   return pages
@@ -60,6 +60,13 @@ const SLOTS: Record<number, Slot[]> = {
 }
 
 export const slotsFor = (photoCount: number): Slot[] => SLOTS[photoCount] ?? []
+
+/** Lugar de una foto dentro de su página. */
+export function placeOf(page: Page | undefined, photoId: string): { photo: AlbumPhoto; slot: Slot } | null {
+  if (page?.kind !== "photos") return null
+  const index = page.photos.findIndex((photo) => photo.id === photoId)
+  return index < 0 ? null : { photo: page.photos[index], slot: slotsFor(page.photos.length)[index] }
+}
 
 /** El dedo cae sobre la foto y no sobre el aire de su lugar. */
 const TOUCH_AREA = 0.47
