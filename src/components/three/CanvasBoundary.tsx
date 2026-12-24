@@ -2,7 +2,7 @@ import { Component, type ErrorInfo, type ReactNode } from "react"
 
 interface Props {
   children: ReactNode
-  /** Qué mostrar si el WebGL/R3F falla en runtime (ej: partículas 2D). */
+  /** Qué mostrar si falla en runtime (ej: partículas 2D) o si no se pudo descargar. */
   fallback: ReactNode
 }
 
@@ -19,7 +19,7 @@ export class CanvasBoundary extends Component<Props, { failed: boolean }> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error("AmbientHearts falló, usando fallback 2D:", error, info)
+    console.error("Falló una pieza opcional, se usa su reemplazo:", error, info)
   }
 
   render() {

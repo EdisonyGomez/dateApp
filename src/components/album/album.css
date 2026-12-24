@@ -206,7 +206,7 @@
 /* lo que se ve en el lienzo, en texto: solo aparece al recorrerlo con el teclado */
 .album-in-sight {
   position: absolute;
-  inset: 8px 8px auto;
+  inset: 12px 72px auto 12px;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -475,11 +475,13 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  display: grid;
-  justify-items: center;
-  gap: 6px;
   padding: 8px;
 
+  > div {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+  }
   canvas {
     height: min(34dvh, 78cqi);
     width: auto;
@@ -495,26 +497,48 @@
   }
 }
 
+/* en pantallas muy bajitas no hay altura para tener las dos cosas a la vez */
+@media (max-height: 640px) {
+  .album-split {
+    scroll-padding-top: 16px;
+  }
+  .album-preview {
+    position: static;
+  }
+}
+
 @container (min-width: 600px) {
   .album-split {
     display: grid;
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
-    align-items: start;
+    grid-template: "preview form" 1fr "preview end" auto / minmax(0, 0.9fr) minmax(0, 1fr);
     scroll-padding-top: 16px;
 
     .album-dialog__end {
-      grid-column: 1 / -1;
-      justify-items: end;
+      grid-area: end;
     }
   }
   .album-preview {
-    align-self: stretch;
+    grid-area: preview;
+    position: static;
+    display: grid;
     align-content: center;
     padding: 16px;
 
+    /* la columna es tan alta como el formulario; lo de adentro acompaña al desplazarse */
+    > div {
+      position: sticky;
+      top: 16px;
+    }
     canvas {
       height: auto;
-      width: min(100%, 100dvh - 210px);
+      width: min(100%, 100dvh - 170px);
+    }
+  }
+}
+@container (min-width: 600px) {
+  @media (max-height: 760px) {
+    .album-preview {
+      align-content: start;
     }
   }
 }
@@ -623,7 +647,7 @@
   }
 }
 .album-choices--colors {
-  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
 
   i {
     width: 40px;
@@ -648,6 +672,10 @@
   p {
     flex-basis: 100%;
     font-weight: 600;
+  }
+  /* al enfocar un botón, que también se lea la advertencia */
+  button {
+    scroll-margin-top: 84px;
   }
 }
 

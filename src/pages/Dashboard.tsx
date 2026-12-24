@@ -45,6 +45,14 @@ const tabFromUrl = () => {
   return TABS.find((tab) => tab.value === asked)?.value ?? "diary"
 }
 
+/** Pasa si se quedó sin conexión, o si hubo una versión nueva con la app abierta. */
+const AlbumUnavailable = () => (
+  <Card className="rounded-3xl border border-pink-100 bg-white p-8 text-center shadow-xl">
+    <p className="mb-4 font-semibold text-pink-800">No se pudo descargar el álbum.</p>
+    <Button onClick={() => window.location.reload()}>Recargar la página</Button>
+  </Card>
+)
+
 const ENTRIES_PAGE_SIZE = 6
 
 /**
@@ -557,9 +565,11 @@ const { refreshEntries, refreshing } = useDiaryEntries()
 
           {/* ───────────── ÁLBUM TAB ───────────── */}
           <TabsContent value="album" className="animate-fade-in">
-            <Suspense fallback={null}>
-              <AlbumTab onLinkPartner={() => setShowPartnerLink(true)} />
-            </Suspense>
+            <CanvasBoundary fallback={<AlbumUnavailable />}>
+              <Suspense fallback={null}>
+                <AlbumTab onLinkPartner={() => setShowPartnerLink(true)} />
+              </Suspense>
+            </CanvasBoundary>
           </TabsContent>
         </Tabs>
       </div>

@@ -65,7 +65,9 @@ export function CoverDialog({ album, picture, onSave, onClosed }: Props) {
           }}
         >
           <div className="album-preview album-cloth" style={{ "--cloth": COVERS[color].cloth } as CSSProperties}>
-            <Drawing width={WIDTH + 2 * EDGE} height={HEIGHT + 2 * EDGE} draw={drawCover} />
+            <div>
+              <Drawing width={WIDTH + 2 * EDGE} height={HEIGHT + 2 * EDGE} draw={drawCover} />
+            </div>
           </div>
           <div className="album-form">
             <label className="album-field">
