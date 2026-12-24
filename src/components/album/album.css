@@ -26,14 +26,21 @@
 /* ───────── mantel ───────── */
 
 .album-cloth {
-  --check: color-mix(in srgb, var(--cloth, #a9d5f3) 62%, transparent);
+  /* antes de iOS 16.2 no hay color-mix */
+  --check: var(--cloth, #a9d5f3);
   background-color: var(--milk, #fffdfa);
   background-image: linear-gradient(90deg, var(--check) 50%, transparent 50%), linear-gradient(var(--check) 50%, transparent 50%);
   background-size: 44px 44px;
 }
+@supports (color: color-mix(in srgb, red, red)) {
+  .album-cloth {
+    --check: color-mix(in srgb, var(--cloth, #a9d5f3) 62%, transparent);
+  }
+}
 
 .album-table {
   border-radius: 26px;
+  overflow: hidden;
   overflow: clip;
   scroll-margin-block: 12px;
   box-shadow: 0 10px 30px rgb(94 51 80 / 0.14);
@@ -77,22 +84,28 @@
 }
 
 .album-stage {
-  --tall: min(138cqi, 100svh - 176px);
+  /* antes de iOS 16 no hay cqi: se mide contra la pantalla */
+  --tall: min(130vw, 100svh - 176px);
   grid-area: stage;
   position: relative;
   height: clamp(290px, max(var(--tall), min(100svh - 20px, 420px)), 820px);
   cursor: pointer;
 }
-@container (min-width: 640px) {
+@supports (width: 1cqi) {
   .album-stage {
-    --tall: min(80cqi, 100svh - 176px);
+    --tall: min(138cqi, 100svh - 176px);
   }
-}
-/* acostado: se guarda lugar a los lados para los controles y todo cabe en la primera vista */
-@media (orientation: landscape) {
-  @container (min-width: 780px) {
+  @container (min-width: 640px) {
     .album-stage {
-      height: clamp(290px, min(max(100svh - 218px, min(100svh - 20px, 420px)), (100cqi - 360px) * 0.795), 820px);
+      --tall: min(80cqi, 100svh - 176px);
+    }
+  }
+  /* acostado: se guarda lugar a los lados para los controles y todo cabe en la primera vista */
+  @media (orientation: landscape) {
+    @container (min-width: 780px) {
+      .album-stage {
+        height: clamp(290px, min(max(100svh - 218px, min(100svh - 20px, 420px)), (100cqi - 360px) * 0.795), 820px);
+      }
     }
   }
 }
@@ -329,7 +342,9 @@
   }
   ul {
     display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(clamp(88px, 14vw, 148px), 1fr));
     grid-template-columns: repeat(auto-fill, minmax(clamp(88px, 14cqi, 148px), 1fr));
+    gap: 10px;
     gap: clamp(8px, 1.4cqi, 16px);
   }
   button {
@@ -440,6 +455,7 @@
 }
 .album-split {
   /* ni por la vista previa */
+  scroll-padding-top: calc(min(34dvh, 78vw) + 76px);
   scroll-padding-top: calc(min(34dvh, 78cqi) + 76px);
 }
 
@@ -484,6 +500,7 @@
     gap: 6px;
   }
   canvas {
+    height: min(34dvh, 78vw);
     height: min(34dvh, 78cqi);
     width: auto;
     max-width: 100%;

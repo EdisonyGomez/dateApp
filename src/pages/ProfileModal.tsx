@@ -49,7 +49,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ userId, fallbackColo
       </DialogTrigger>
 
       {/* el último botón es la equis de serie del diálogo: aquí se usa la propia, que se ve sobre los temas */}
-      <DialogContent className="block h-[92vh] w-[1100px] max-w-[96vw] overflow-hidden rounded-3xl border-0 p-0 shadow-2xl [&>button:last-child]:hidden">
+      <DialogContent className="block h-[92dvh] w-[1100px] max-w-[96vw] overflow-hidden rounded-3xl border-0 p-0 shadow-2xl [&>button:last-child]:hidden">
         <DialogHeader className="sr-only">
           <DialogTitle>{t.profileOf(initialProfile?.name)}</DialogTitle>
           <DialogDescription>{t.description}</DialogDescription>

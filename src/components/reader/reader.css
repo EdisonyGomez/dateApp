@@ -306,13 +306,13 @@ html:has(.reader[open]) {
   padding: var(--margin-top) var(--margin-x) var(--margin-bottom);
   border-radius: 0 7px 7px 0;
   background:
-    linear-gradient(90deg, #5e33503d, #5e33501a 3%, #5e33500a 9%, #0000 17%, #0000 94%, #5e33500a),
+    linear-gradient(90deg, #5e33503d, #5e33501a 3%, #5e33500a 9%, #5e335000 17%, #5e335000 94%, #5e33500a),
     var(--milk);
 
   &[data-where="left"] {
     border-radius: 7px 0 0 7px;
     background:
-      linear-gradient(270deg, #5e335033, #5e335014 3%, #5e33500a 9%, #0000 17%, #0000 94%, #5e33500a),
+      linear-gradient(270deg, #5e335033, #5e335014 3%, #5e33500a 9%, #5e335000 17%, #5e335000 94%, #5e33500a),
       var(--milk);
   }
 }
@@ -376,7 +376,7 @@ html:has(.reader[open]) {
   padding: 12% 11% 12% 17%;
   background:
     /* la bisagra */
-    linear-gradient(90deg, #0000 0 5.5%, #4a1f3c42 6.5%, #4a1f3c1f 7.5%, #ffffff3d 9%, #0000 10.5%),
+    linear-gradient(90deg, #0000 0 5.5%, #4a1f3c42 6.5%, #4a1f3c1f 7.5%, #ffffff3d 9%, #fff0 10.5%),
     /* la trama de la tela */
     repeating-linear-gradient(0deg, #ffffff17 0 1px, #0000 1px 3px),
     repeating-linear-gradient(90deg, #4a1f3c14 0 1px, #0000 1px 3px),
@@ -444,7 +444,7 @@ html:has(.reader[open]) {
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cg fill='%23fff' fill-opacity='.62'%3E%3Cpath id='h' d='M14 21.200C4 13 8 8.500 11 8.500c2 0 3 1.300 3 2.800 0-1.500 1-2.800 3-2.800 3 0 7 4.500-3 12.700Z'/%3E%3Cpath d='M42 49.200C32 41 36 36.500 39 36.500c2 0 3 1.300 3 2.800 0-1.500 1-2.800 3-2.800 3 0 7 4.500-3 12.700Z'/%3E%3C/g%3E%3C/svg%3E")
       0 0 / 56px 56px,
-    linear-gradient(var(--from-spine), #4a1f3c4d, #0000 9%),
+    linear-gradient(var(--from-spine), #4a1f3c4d, #4a1f3c00 9%),
     var(--cloth-light);
   box-shadow: inset 0 0 0 var(--bleed) var(--cloth);
   border-radius: 11px 0 0 11px;

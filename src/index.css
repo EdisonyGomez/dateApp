@@ -126,3 +126,10 @@
   );
   background-size: 100% 32px;
 }
+
+/* el iPhone hace zoom al enfocar un campo con letra de menos de 16px (solo iOS conoce touch-callout) */
+@supports (-webkit-touch-callout: none) {
+  :is(input, select, textarea):is(.text-xs, .text-sm, .md\:text-sm) {
+    font-size: 16px;
+  }
+}
