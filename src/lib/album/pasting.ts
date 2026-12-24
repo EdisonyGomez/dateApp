@@ -70,7 +70,7 @@ function track(keys: Key[], ms: number): number {
 
 /* ───────── coreografía ───────── */
 
-const STEP = { bring: 900, aim: 420, lower: 340, smoothOut: 380, fetch: 360, carry: 370, press: 130, leave: 420 }
+const STEP = { bring: 900, aim: 420, lower: 340, smoothOut: 380, fetch: 360, carry: 370, press: 130, leave: 460 }
 
 const HOVER = 0.5
 const AIM = 0.3
@@ -80,6 +80,8 @@ const LEAN = 0.24
 const PALM = 0.07
 /** cuánto por fuera del álbum empieza y termina */
 const OUTSIDE = 0.6
+/** al irse baja un poco más, para que no quede asomada */
+const FAREWELL = 0.5
 
 export function pastingAnimation({ at, size, hand, tape, sticker }: PastingSubject): PastingAnimation {
   const half = size.height / 2
@@ -133,7 +135,7 @@ export function pastingAnimation({ at, size, hand, tape, sticker }: PastingSubje
     return { spot, appears, stuck }
   }
   const pieces = { tape: tape && bringPiece(tape), sticker: sticker && bringPiece(sticker) }
-  move(STEP.leave, away)
+  move(STEP.leave, { ...away, y: offstage - FAREWELL })
   const duration = clock
 
   const pawAt = (ms: number, photo: PastingPose["photo"]): Point3 => {

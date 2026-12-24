@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { buildPages, photoAt, planPasting } from "./pages"
+import { buildPages, photoAt, placeOf, planPasting, slotsFor } from "./pages"
 import { photo, photos } from "./testPhotos"
 
 const idsByPage = (pages: ReturnType<typeof buildPages>) =>
@@ -68,5 +68,26 @@ describe("dónde quedan las fotos recién pegadas", () => {
 
   it("ignora fotos que ya no están", () => {
     expect(planPasting(pages, ["borrada"])).toEqual([])
+  })
+})
+
+describe("el hueco para seguir pegando", () => {
+  const gap = (count: number) => buildPages(photos(count)).find((page) => page.kind === "next")
+  it("en un álbum vacío invita a pegar la primera", () => {
+    expect(gap(0)).toMatchObject({ first: true })
+    expect(gap(4)).toMatchObject({ first: false })
+  })
+})
+
+describe("encontrar una foto", () => {
+  const pages = buildPages(photos(3))
+
+  it("dice qué lugar ocupa en su página", () => {
+    expect(placeOf(pages[2], "f3")).toEqual({ photo: expect.objectContaining({ id: "f3" }), slot: slotsFor(2)[1] })
+  })
+
+  it("no la encuentra en otra página", () => {
+    expect(placeOf(pages[1], "f3")).toBeNull()
+    expect(placeOf(pages[0], "f3")).toBeNull()
   })
 })

@@ -78,8 +78,11 @@ describe.each([
     }
   })
 
-  it("al final la patita se va del álbum", () => {
-    expect(subject.at.y + last.paw.y).toBeLessThan(-COVER.height / 2)
+  it("al final la patita se va del todo, sin quedar asomada", () => {
+    const { paw } = run[run.length - 1]
+    const fingertips = paw.y + subject.at.y + 0.25
+    // en los escenarios más altos se ve hasta 1,8 por debajo del centro de la página
+    expect(fingertips).toBeLessThan(-1.8)
   })
 })
 
