@@ -157,11 +157,7 @@ function Diary() {
           </Room>
         )
       case "calendar":
-        return (
-          <Room>
-            <SharedCalendar />
-          </Room>
-        )
+        return <SharedCalendar today={today} />
       case "games":
         return (
           <Room>

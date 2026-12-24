@@ -12,30 +12,29 @@ interface CalendarWords {
   previous: string
   next: string
   add: string
+  /** en la barra, donde hay menos espacio */
+  addShort: string
   addThisDay: string
-  quickAdd: string
-  quickAddLabel: string
-  moreOptions: string
+  boardHint: string
+  /** cuánto falta para ese día; negativo = ya pasó */
+  countdown(days: number): string
+  newInBoard: string
   you: string
   someone: string
-  yourPartner: string
-  countries: Record<"CO" | "US", string>
   holidayOf: Record<"CO" | "US", string>
   events(count: number): string
-  holidays(count: number): string
 
   upcoming: string
   nothingUpcoming: string
   nothingAhead: string
   nothingThatDay: string
-  empty: string
   allDay: string
   noTime: string
   repeats: string
   /** null = sin recordatorio */
   reminder(minutes: number | null): string
   onlyFor(name: string): string
-  both(one: string, other: string): string
+  forBoth: string
   completeTask: string
   details: string
   markDone: string
@@ -43,8 +42,12 @@ interface CalendarWords {
   edit: string
   remove: string
 
+  close: string
+  confirmDelete(title: string): string
+  confirmDeleteHint: string
+  keep: string
   deleteSeries: string
-  deleteSeriesHint(title: string | undefined): string
+  deleteSeriesHint(title: string): string
   /** [opción, qué hace] */
   deleteModes: Record<"this" | "future" | "all", [string, string]>
 
@@ -55,6 +58,7 @@ interface CalendarWords {
   cancel: string
   event: string
   task: string
+  titleLabel: string
   planTitle: string
   taskTitle: string
   start: string
@@ -139,23 +143,25 @@ export const calendarTexts = defineTexts<CalendarWords>({
     previous: "Anterior",
     next: "Siguiente",
     add: "Agregar plan o tarea",
+    addShort: "Agregar plan",
     addThisDay: "Agregar en este día",
-    quickAdd: "Agregar algo para hoy…",
-    quickAddLabel: "Título del evento de hoy",
-    moreOptions: "Más opciones",
+    boardHint: "Con las flechas cambias de día; con AvPág y RePág, de mes.",
+    countdown: (days) => {
+      if (days === 0) return "¡Es hoy!"
+      if (days === 1) return "¡Es mañana!"
+      if (days === -1) return "Fue ayer"
+      return days > 0 ? `Faltan ${days} días` : `Hace ${-days} días`
+    },
+    newInBoard: "¡Ya está en el calendario!",
     you: "Tú",
     someone: "Alguien",
-    yourPartner: "tu pareja",
-    countries: { CO: "Colombia", US: "Estados Unidos" },
     holidayOf: { CO: "Festivo en Colombia", US: "Festivo en EE. UU." },
     events: (count) => (count === 1 ? "1 evento" : `${count} eventos`),
-    holidays: (count) => (count === 1 ? "1 festivo" : `${count} festivos`),
 
     upcoming: "Próximos planes y tareas",
     nothingUpcoming: "No hay nada próximo. ¡Agrega un plan o una tarea!",
     nothingAhead: "No hay nada programado. ¡Agrega un plan o una tarea!",
     nothingThatDay: "Nada este día. ¡Agrega un plan o una tarea!",
-    empty: "Nada programado",
     allDay: "Todo el día",
     noTime: "Sin hora",
     repeats: "Se repite",
@@ -167,7 +173,7 @@ export const calendarTexts = defineTexts<CalendarWords>({
       return `${minutes} min antes`
     },
     onlyFor: (name) => `${name} (individual)`,
-    both: (one, other) => `${one} & ${other} (juntos)`,
+    forBoth: "Para los dos",
     completeTask: "Completar la tarea",
     details: "Detalles del plan",
     markDone: "Marcar como hecha",
@@ -175,8 +181,12 @@ export const calendarTexts = defineTexts<CalendarWords>({
     edit: "Editar",
     remove: "Eliminar",
 
+    close: "Cerrar",
+    confirmDelete: (title) => `¿Eliminar “${title}”?`,
+    confirmDeleteHint: "Se borra del calendario de los dos y no se puede recuperar.",
+    keep: "Conservar",
     deleteSeries: "Eliminar evento que se repite",
-    deleteSeriesHint: (title) => `${title ? `“${title}”` : "Este evento"} se repite. ¿Qué quieres eliminar?`,
+    deleteSeriesHint: (title) => `“${title}” se repite. ¿Qué quieres eliminar?`,
     deleteModes: {
       this: ["Solo este", "Elimina únicamente el de este día"],
       future: ["Este y los siguientes", "Elimina este y todos los que vienen después"],
@@ -190,7 +200,8 @@ export const calendarTexts = defineTexts<CalendarWords>({
     cancel: "Cancelar",
     event: "Evento",
     task: "Tarea",
-    planTitle: "Título del plan…",
+    titleLabel: "Título",
+    planTitle: "Cena, cine, viaje…",
     taskTitle: "¿Qué hay que hacer?",
     start: "Inicio *",
     time: "Hora",
@@ -272,23 +283,25 @@ export const calendarTexts = defineTexts<CalendarWords>({
     previous: "Previous",
     next: "Next",
     add: "Add plan or task",
+    addShort: "Add plan",
     addThisDay: "Add on this day",
-    quickAdd: "Quick add for today…",
-    quickAddLabel: "Title of today’s event",
-    moreOptions: "More options",
+    boardHint: "Arrow keys change the day; Page Up and Page Down change the month.",
+    countdown: (days) => {
+      if (days === 0) return "It’s today!"
+      if (days === 1) return "It’s tomorrow!"
+      if (days === -1) return "It was yesterday"
+      return days > 0 ? `${days} days to go` : `${-days} days ago`
+    },
+    newInBoard: "It’s on the calendar!",
     you: "You",
     someone: "Someone",
-    yourPartner: "your partner",
-    countries: { CO: "Colombia", US: "United States" },
     holidayOf: { CO: "Holiday in Colombia", US: "Holiday in the US" },
     events: (count) => (count === 1 ? "1 event" : `${count} events`),
-    holidays: (count) => (count === 1 ? "1 holiday" : `${count} holidays`),
 
     upcoming: "Upcoming plans and tasks",
     nothingUpcoming: "Nothing coming up. Add a plan or a task!",
     nothingAhead: "Nothing scheduled ahead. Add a plan or a task!",
     nothingThatDay: "Nothing this day. Add a plan or a task!",
-    empty: "Nothing scheduled",
     allDay: "All day",
     noTime: "No time",
     repeats: "Repeats",
@@ -300,7 +313,7 @@ export const calendarTexts = defineTexts<CalendarWords>({
       return `${minutes} min before`
     },
     onlyFor: (name) => `${name} (individual)`,
-    both: (one, other) => `${one} & ${other} (together)`,
+    forBoth: "For both of you",
     completeTask: "Complete the task",
     details: "Plan details",
     markDone: "Mark as done",
@@ -308,8 +321,12 @@ export const calendarTexts = defineTexts<CalendarWords>({
     edit: "Edit",
     remove: "Delete",
 
+    close: "Close",
+    confirmDelete: (title) => `Delete “${title}”?`,
+    confirmDeleteHint: "It’s removed from both of your calendars and can’t be recovered.",
+    keep: "Keep it",
     deleteSeries: "Delete repeating event",
-    deleteSeriesHint: (title) => `${title ? `“${title}”` : "This event"} repeats. What would you like to delete?`,
+    deleteSeriesHint: (title) => `“${title}” repeats. What would you like to delete?`,
     deleteModes: {
       this: ["Only this one", "Deletes just the one on this day"],
       future: ["This and the following ones", "Deletes this one and every one after it"],
@@ -323,7 +340,8 @@ export const calendarTexts = defineTexts<CalendarWords>({
     cancel: "Cancel",
     event: "Event",
     task: "Task",
-    planTitle: "Plan title…",
+    titleLabel: "Title",
+    planTitle: "Dinner, movies, a trip…",
     taskTitle: "What needs to be done?",
     start: "Start *",
     time: "Time",

@@ -126,6 +126,35 @@ export function deskPlacement(sheet: Box, view: View): Placement {
   }
 }
 
+/* ───────── en el tablero del calendario ───────── */
+
+export interface BoardSpots {
+  /** la cara de arriba del bloque de hoy; null si ese mes no está a la vista */
+  today: Box | null
+  /** las casillas vacías que quedan juntas, si las hay */
+  hollow?: Box | null
+  /** el borde de atrás del tablero */
+  edge: Box
+}
+
+export function calendarPlacement({ today, hollow, edge, alone = false }: BoardSpots & { alone?: boolean }, view: View): Placement {
+  const floor = today ?? hollow
+  const wanted = today ? today.width * 0.42 : hollow ? Math.min(hollow.width * 0.42, hollow.height * 0.47) : edge.width / 15
+  const scale = clamp(wanted, 21, 54)
+  const x = floor ? floor.left + floor.width / 2 : edge.left + edge.width * 0.5
+  const y = floor ? floor.top + floor.height * (today ? 0.74 : 0.9) : edge.top
+  const apart = scale * (floor ? 0.6 : 0.85)
+  const spot = (side: -1 | 1): Spot => ({
+    key: today ? "hoy" : hollow ? "vacías" : "borde",
+    x: alone ? x : x + side * apart,
+    y: y + view.scrollY,
+    seated: !floor,
+    facing: alone ? 0 : side * -0.25,
+    from: side < 0 ? 160 : 230,
+  })
+  return { scale, spots: { me: spot(-1), partner: alone ? null : spot(1) } }
+}
+
 /* ───────── en la tarima del taller ───────── */
 
 /** `reach`: cuánto mide el avatar con lo que lleva puesto (heightOf) */
