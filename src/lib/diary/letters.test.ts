@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest"
 import {
-  bookPages,
   dayLabel,
   titleOf,
   UNTITLED,
@@ -95,18 +94,6 @@ describe("excerpt", () => {
   it("corta entre palabras", () => expect(excerpt("Nos quedamos sin luz una hora", 15)).toBe("Nos quedamos…"))
   it("no deja una coma colgando", () => expect(excerpt("Pan, leche, huevos", 12)).toBe("Pan, leche…"))
   it("una palabra eterna también se corta", () => expect(excerpt("a".repeat(50), 10)).toBe(`${"a".repeat(10)}…`))
-})
-
-describe("bookPages: la carta repartida en páginas", () => {
-  it("cada párrafo empieza página", () => expect(bookPages("Uno\n\nDos")).toEqual(["Uno", "Dos"]))
-  it("un párrafo largo se parte entre palabras y no pierde ninguna", () => {
-    const text = Array.from({ length: 300 }, (_, i) => `palabra${i}`).join(" ")
-    const pages = bookPages(text)
-    expect(pages.length).toBeGreaterThan(3)
-    expect(pages.every((page) => page.length <= 400)).toBe(true)
-    expect(pages.join(" ")).toBe(text)
-  })
-  it("sin texto hay una página en blanco", () => expect(bookPages("  ")).toEqual([""]))
 })
 
 describe("latestNews: lo primero que se lee al entrar", () => {

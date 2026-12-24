@@ -1,4 +1,4 @@
-/** Los textos de lo que no tiene carpeta propia: entrar, vincularse, fotos, lector y hoja a mano. */
+/** Los textos de lo que no tiene carpeta propia: entrar, vincularse, fotos y hoja a mano. */
 
 import { defineTexts } from "@/lib/i18n"
 
@@ -193,29 +193,6 @@ export const pictureTexts = defineTexts({
     uploading: "Uploading…",
     change: "Change photo",
     cancel: "Cancel",
-  },
-})
-
-export const readerTexts = defineTexts({
-  es: {
-    description: "Lectura de la carta en formato libro",
-    page: (current: number, total: number) => `Página ${current} de ${total}`,
-    sheet: (current: number, total: number) => `Hoja ${current} de ${total}`,
-    previousPage: "Página anterior",
-    nextPage: "Página siguiente",
-    handwriting: "Carta escrita a mano",
-    previous: "Anterior",
-    next: "Siguiente",
-  },
-  en: {
-    description: "The letter, laid out as a book",
-    page: (current, total) => `Page ${current} of ${total}`,
-    sheet: (current, total) => `Sheet ${current} of ${total}`,
-    previousPage: "Previous page",
-    nextPage: "Next page",
-    handwriting: "Handwritten letter",
-    previous: "Previous",
-    next: "Next",
   },
 })
 

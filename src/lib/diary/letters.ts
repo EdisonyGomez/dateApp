@@ -91,24 +91,6 @@ export function excerpt(text: string, max: number): string {
   return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : text.slice(0, max)).replace(/[\s,;:.]+$/, "")}…`
 }
 
-const CHARS_PER_PAGE = 400
-
-/** Reparte el texto en páginas de libro: cada párrafo empieza una y los largos se parten. */
-export function bookPages(text: string): string[] {
-  const pages: string[] = []
-  for (const paragraph of text.split(/\n\s*\n/).map((part) => part.trim())) {
-    let rest = paragraph
-    while (rest.length > CHARS_PER_PAGE) {
-      const lastSpace = rest.lastIndexOf(" ", CHARS_PER_PAGE)
-      const end = lastSpace > CHARS_PER_PAGE * 0.6 ? lastSpace : CHARS_PER_PAGE
-      pages.push(rest.slice(0, end).trim())
-      rest = rest.slice(end).trim()
-    }
-    if (rest) pages.push(rest)
-  }
-  return pages.length ? pages : [""]
-}
-
 const RECENT_DAYS = 30
 
 export function latestNews(
