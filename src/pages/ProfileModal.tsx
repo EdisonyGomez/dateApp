@@ -13,6 +13,8 @@ import {
 } from "@/components/ui/dialog"
 import { UserAvatar } from "@/components/UserAvatar"
 import { ProfileExperience } from "@/components/profile/ProfileExperience"
+import { useTexts } from "@/hooks/useLanguage"
+import { profileTexts } from "@/components/profile/texts"
 
 interface ProfileModalProps {
   userId: string
@@ -28,6 +30,7 @@ interface ProfileModalProps {
  * Toda la vista/edición vive en <ProfileExperience/>.
  */
 export const ProfileModal: React.FC<ProfileModalProps> = ({ userId, fallbackColor, isCurrentUser = false, initialProfile, children }) => {
+  const t = useTexts(profileTexts)
   const [open, setOpen] = useState(false)
 
   return (
@@ -36,7 +39,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ userId, fallbackColo
         {children ?? (
           <span className="inline-flex cursor-pointer rounded-full transition-all duration-300 hover:scale-110 hover:rotate-2">
             <UserAvatar
-              name={initialProfile?.name || "Usuario"}
+              name={initialProfile?.name || t.someone}
               avatarUrl={initialProfile?.avatar_url || undefined}
               size="xl"
               fallbackColor={fallbackColor}
@@ -47,12 +50,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ userId, fallbackColo
 
       <DialogContent className="h-[92vh] w-[1100px] max-w-[96vw] overflow-hidden rounded-3xl border-0 p-0 shadow-2xl">
         <DialogHeader className="sr-only">
-          <DialogTitle>Perfil de {initialProfile?.name || "pareja"}</DialogTitle>
-          <DialogDescription>Perfil temático: información, gustos e historia.</DialogDescription>
+          <DialogTitle>{t.profileOf(initialProfile?.name)}</DialogTitle>
+          <DialogDescription>{t.description}</DialogDescription>
         </DialogHeader>
 
         <DialogClose asChild>
-          <button className="absolute right-4 top-4 z-50 grid h-11 w-11 place-items-center rounded-full bg-black/30 text-white backdrop-blur-md transition hover:bg-black/50">
+          <button aria-label={t.close} className="absolute right-4 top-4 z-50 grid h-11 w-11 place-items-center rounded-full bg-black/30 text-white backdrop-blur-md transition hover:bg-black/50">
             <X className="h-5 w-5" />
           </button>
         </DialogClose>

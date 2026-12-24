@@ -6,6 +6,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import type { DailyContent, LearningLanguage, SurpriseState, SurpriseStatus } from "@/lib/dailySurprise/types"
 import { RENDERERS } from "./renderers"
 import { Confetti } from "./Confetti"
+import { surpriseTexts } from "./texts"
+import { useTexts } from "@/hooks/useLanguage"
 
 interface DailySurpriseModalProps {
   open: boolean
@@ -34,6 +36,7 @@ export const DailySurpriseModal: React.FC<DailySurpriseModalProps> = ({
   setLearningLanguage,
   onRetry,
 }) => {
+  const t = useTexts(surpriseTexts)
   const [celebrate, setCelebrate] = useState(false)
   const wasCompleted = useRef(completed)
 
@@ -41,8 +44,8 @@ export const DailySurpriseModal: React.FC<DailySurpriseModalProps> = ({
   useEffect(() => {
     if (open && completed && !wasCompleted.current) {
       setCelebrate(true)
-      const t = setTimeout(() => setCelebrate(false), 2200)
-      return () => clearTimeout(t)
+      const timer = setTimeout(() => setCelebrate(false), 2200)
+      return () => clearTimeout(timer)
     }
     wasCompleted.current = completed
   }, [completed, open])
@@ -63,8 +66,8 @@ export const DailySurpriseModal: React.FC<DailySurpriseModalProps> = ({
           >
             <Gift className="h-7 w-7" />
           </motion.div>
-          <DialogTitle className="text-center text-xl">Sorpresa del día ✨</DialogTitle>
-          <DialogDescription className="sr-only">Daily surprise</DialogDescription>
+          <DialogTitle className="text-center text-xl">{t.title} ✨</DialogTitle>
+          <DialogDescription className="sr-only">{t.description}</DialogDescription>
         </DialogHeader>
 
         <motion.div
@@ -76,17 +79,17 @@ export const DailySurpriseModal: React.FC<DailySurpriseModalProps> = ({
           {status === "empty-pool" && (
             <div className="space-y-2 py-6 text-center text-gray-500">
               <div className="text-4xl">🌱</div>
-              <p className="font-medium">Todavía no hay sorpresas cargadas.</p>
-              <p className="text-sm">No daily content yet — coming soon!</p>
+              <p className="font-medium">{t.empty}</p>
+              <p className="text-sm">{t.emptyHint}</p>
             </div>
           )}
 
           {status === "error" && (
             <div className="space-y-3 py-6 text-center text-gray-500">
               <div className="text-4xl">😕</div>
-              <p className="font-medium">No pudimos cargar la sorpresa.</p>
+              <p className="font-medium">{t.loadFailed}</p>
               <button type="button" onClick={onRetry} className="text-sm font-semibold text-rose-500 underline">
-                Reintentar
+                {t.retry}
               </button>
             </div>
           )}
@@ -108,13 +111,13 @@ export const DailySurpriseModal: React.FC<DailySurpriseModalProps> = ({
             <Heart className="h-3.5 w-3.5 text-rose-400" />
             {partnerState?.completed_at ? (
               <span>
-                <span className="font-semibold text-rose-500">{partnerName || "Tu pareja"}</span> ya la completó
+                <span className="font-semibold text-rose-500">{partnerName || t.partner}</span> {t.partnerCompleted}
                 <Check className="ml-1 inline h-3.5 w-3.5 text-green-500" />
               </span>
             ) : partnerState ? (
-              <span>{partnerName || "Tu pareja"} ya la vio</span>
+              <span>{partnerName || t.partner} {t.partnerSaw}</span>
             ) : (
-              <span>{partnerName || "Tu pareja"} todavía no la ha visto</span>
+              <span>{partnerName || t.partner} {t.partnerHasNot}</span>
             )}
           </div>
         )}

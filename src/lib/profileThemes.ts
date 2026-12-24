@@ -12,7 +12,6 @@ export type ProfileTheme = "china" | "colombia" | "default"
 
 export interface ThemeTokens {
   id: ProfileTheme
-  label: string
   flag: string
   /** fondo inmersivo del perfil */
   pageBg: string
@@ -39,7 +38,6 @@ export interface ThemeTokens {
 export const THEMES: Record<ProfileTheme, ThemeTokens> = {
   china: {
     id: "china",
-    label: "China",
     flag: "🇨🇳",
     pageBg: "bg-gradient-to-br from-[#7a1220] via-[#a4161a] to-[#3d0a10]",
     overlay:
@@ -55,7 +53,6 @@ export const THEMES: Record<ProfileTheme, ThemeTokens> = {
   },
   colombia: {
     id: "colombia",
-    label: "Colombia",
     flag: "🇨🇴",
     pageBg: "bg-gradient-to-br from-[#f2c200] via-[#1a659e] to-[#7a1220]",
     overlay:
@@ -71,7 +68,6 @@ export const THEMES: Record<ProfileTheme, ThemeTokens> = {
   },
   default: {
     id: "default",
-    label: "Romántico",
     flag: "💕",
     pageBg: "bg-gradient-to-br from-pink-100 via-white to-rose-100",
     overlay:

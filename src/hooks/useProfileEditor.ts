@@ -11,6 +11,8 @@ import { useQueryClient } from "@tanstack/react-query"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/contexts/AuthProvider"
 import { toast } from "sonner"
+import { profileTexts } from "@/components/profile/texts"
+import { textsNow } from "@/lib/i18n"
 import type { Profile } from "@/types"
 
 const EDITABLE_COLUMNS: (keyof Profile)[] = [
@@ -87,10 +89,10 @@ export function useProfileEditor(userId: string | undefined, editable: boolean) 
     setSaving(false)
     if (error) {
       console.error("profile save error:", error)
-      toast.error("No se pudo guardar el perfil")
+      toast.error(textsNow(profileTexts).saveFailed)
       return false
     }
-    toast.success("Perfil guardado ✨")
+    toast.success(textsNow(profileTexts).saved)
     setDirty(false)
     // el resto de la app te saluda por tu nombre
     void queryClient.invalidateQueries({ queryKey: ["profile", userId] })

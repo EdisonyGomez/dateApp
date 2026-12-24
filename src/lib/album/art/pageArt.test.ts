@@ -7,6 +7,7 @@ const image = {} as HTMLImageElement
 const context = (change: Partial<PageContext> = {}): PageContext => ({
   title: "Juntitos",
   subtitle: "1 foto, desde julio de 2026",
+  invite: () => "Aquí va la próxima",
   imageOf: () => image,
   ...change,
 })

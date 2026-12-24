@@ -1,4 +1,6 @@
 import type React from "react"
+import { useLanguage } from "@/hooks/useLanguage"
+import { LANGUAGES } from "@/lib/i18n"
 import type { Bi, DailyContent, LearningLanguage } from "@/lib/dailySurprise/types"
 
 /** Props que recibe cada renderer de contenido. */
@@ -10,10 +12,19 @@ export interface RendererProps {
   setLearningLanguage: (l: LearningLanguage) => void
 }
 
-/** Muestra texto bilingüe: español arriba, inglés como apoyo. */
-export const Bilingual: React.FC<{ value: Bi; className?: string }> = ({ value, className }) => (
-  <div className={className}>
-    <p className="text-gray-800">{value.es}</p>
-    <p className="text-sm text-gray-400">{value.en}</p>
-  </div>
-)
+/** El contenido se muestra siempre en los dos idiomas: primero el de la app y debajo el otro. */
+export function useBothLanguages() {
+  const first = useLanguage()
+  const second = LANGUAGES.find((language) => language !== first)!
+  return [first, second] as const
+}
+
+export const Bilingual: React.FC<{ value: Bi; className?: string }> = ({ value, className }) => {
+  const [first, second] = useBothLanguages()
+  return (
+    <div className={className}>
+      <p className="text-gray-800">{value[first]}</p>
+      <p className="text-sm text-gray-400">{value[second]}</p>
+    </div>
+  )
+}

@@ -12,6 +12,7 @@
  */
 
 import { createClient } from "npm:@supabase/supabase-js@2"
+import { languageOf } from "../_shared/language.ts"
 import { pushToUser } from "../_shared/push.ts"
 import { albumMessage } from "./message.ts"
 
@@ -42,8 +43,9 @@ Deno.serve(async (req) => {
     ])
     if (!partner.data || !album.data) return json({ sent: 0, reason: "no album" })
 
-    const message = albumMessage({ author: author.data?.name ?? "", album: album.data.title, count })
     const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!)
+    const language = await languageOf(admin, partner.data as string)
+    const message = albumMessage({ author: author.data?.name ?? "", album: album.data.title, count, language })
     return json({ sent: await pushToUser(admin, partner.data as string, message) })
   } catch (err) {
     if (err instanceof RangeError || err instanceof SyntaxError) return json({ error: "bad request" }, 400)

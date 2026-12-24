@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
 import { Calendar, ChevronLeft, ChevronRight, BookOpen } from "lucide-react"
+import { useTexts } from "@/hooks/useLanguage"
+import { readerTexts } from "./texts"
 
 /**
  * BookReaderModal
@@ -102,6 +104,7 @@ export const BookReaderModal: React.FC<BookReaderModalProps> = ({
     dateLabel,
     theme = "own",
 }) => {
+    const t = useTexts(readerTexts)
     const isMobile = useIsMobile()
     const reducedMotion = useReducedMotion()
     const pagesPerSheet = isMobile ? 1 : 2
@@ -228,7 +231,7 @@ export const BookReaderModal: React.FC<BookReaderModalProps> = ({
             >
                 <DialogHeader className="sr-only">
                     <DialogTitle>{title}</DialogTitle>
-                    <DialogDescription>Lectura de entrada en formato libro</DialogDescription>
+                    <DialogDescription>{t.description}</DialogDescription>
                 </DialogHeader>
 
                 <div className="flex flex-row items-center flex-wrap justify-stretch px-6 md:pt-2 lg:pt-2 lg:mt-2 -mt-7 pb-3">
@@ -248,7 +251,7 @@ export const BookReaderModal: React.FC<BookReaderModalProps> = ({
                     </div>
                     <div className="flex items-center gap-2">
                         <span className={cn("text-xs font-medium", palette.accent)}>
-                            {isMobile ? "Página" : "Hoja"} {sheetIndex + 1} de {totalSheets}
+                            {(isMobile ? t.page : t.sheet)(sheetIndex + 1, totalSheets)}
                         </span>
                     </div>
                 </div>
@@ -303,7 +306,7 @@ export const BookReaderModal: React.FC<BookReaderModalProps> = ({
                                 "rounded-full p-2 md:p-3 bg-white/90 border border-neutral-300 shadow-lg",
                                 "transition hover:bg-white active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
                             )}
-                            aria-label="Página anterior"
+                            aria-label={t.previousPage}
                         >
                             <ChevronLeft className="h-5 w-5 md:h-6 md:w-6 text-neutral-700" />
                         </button>
@@ -315,7 +318,7 @@ export const BookReaderModal: React.FC<BookReaderModalProps> = ({
                                 "rounded-full p-2 md:p-3 bg-white/90 border border-neutral-300 shadow-lg",
                                 "transition hover:bg-white active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
                             )}
-                            aria-label="Página siguiente"
+                            aria-label={t.nextPage}
                         >
                             <ChevronRight className="h-5 w-5 md:h-6 md:w-6 text-neutral-700" />
                         </button>

@@ -3,6 +3,9 @@
  * carta. Quien lo recibe ve a su pareja hacerlo la próxima vez que abre la app.
  */
 
+import type { Language } from "@/lib/i18n"
+import { gestureTexts } from "./texts"
+
 export const SCENES = ["abrazo", "beso", "baile", "choque"] as const
 /** gestos que los avatares actúan */
 export type SceneKind = (typeof SCENES)[number]
@@ -86,15 +89,12 @@ export function heartedLetters(me: string, gestures: Gesture[]): { given: Set<st
 
 /* ───────── frases ───────── */
 
-const NOUNS: Record<GestureKind, [one: string, many: string]> = {
-  abrazo: ["abrazo", "abrazos"],
-  beso: ["beso", "besos"],
-  baile: ["baile", "bailes"],
-  choque: ["choque de manos", "choques de manos"],
-  corazon: ["corazón", "corazones"],
+export function sentText(kind: GestureKind, name: string, language: Language): string {
+  const { nouns, sent } = gestureTexts[language]
+  return sent(nouns[kind][0], name)
 }
 
-export const sentText = (kind: GestureKind, name: string): string => `${name} recibe tu ${NOUNS[kind][0]}`
-
-export const receivedText = (kind: GestureKind, times: number, name: string): string =>
-  `${name} te mandó ${times === 1 ? `un ${NOUNS[kind][0]}` : `${times} ${NOUNS[kind][1]}`}`
+export function receivedText(kind: GestureKind, times: number, name: string, language: Language): string {
+  const { nouns, received } = gestureTexts[language]
+  return received(name, times, nouns[kind][times === 1 ? 0 : 1])
+}

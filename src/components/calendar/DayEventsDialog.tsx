@@ -15,6 +15,9 @@ import type { Occurrence } from "@/lib/calendar/recurrence"
 import type { Holiday } from "@/lib/calendar/holidays"
 import { CategoryBadge, CategoryTag } from "./CategoryBadge"
 import { categoryOf } from "@/lib/calendar/eventCategory"
+import { useLanguage, useTexts } from "@/hooks/useLanguage"
+import { holidayTexts } from "@/lib/calendar/texts"
+import { calendarTexts } from "./texts"
 
 interface DayEventsDialogProps {
   dateKey: string | null
@@ -42,6 +45,9 @@ export const DayEventsDialog: React.FC<DayEventsDialogProps> = ({
   onAdd,
   onClose,
 }) => {
+  const t = useTexts(calendarTexts)
+  const names = useTexts(holidayTexts)
+  const language = useLanguage()
   const total = occurrences.length
   const reduced = useReducedMotion()
   const cardRef = useRef<HTMLDivElement>(null)
@@ -79,13 +85,13 @@ export const DayEventsDialog: React.FC<DayEventsDialogProps> = ({
             />
 
             <DialogHeader className="relative">
-              <DialogTitle className="font-quick text-2xl capitalize">
-                {formatKey(dateKey, { weekday: "long", day: "numeric", month: "long" })}
+              <DialogTitle className="font-quick text-2xl first-letter:uppercase">
+                {formatKey(dateKey, { weekday: "long", day: "numeric", month: "long" }, language)}
               </DialogTitle>
               <DialogDescription>
                 {total === 0 && holidays.length === 0
-                  ? "Nothing scheduled"
-                  : `${total} event${total !== 1 ? "s" : ""}${holidays.length ? ` · ${holidays.length} holiday${holidays.length !== 1 ? "s" : ""}` : ""}`}
+                  ? t.empty
+                  : [t.events(total), ...(holidays.length ? [t.holidays(holidays.length)] : [])].join(" · ")}
               </DialogDescription>
             </DialogHeader>
 
@@ -103,7 +109,7 @@ export const DayEventsDialog: React.FC<DayEventsDialogProps> = ({
                   }`}
                 >
                   <span className="text-lg">{h.flag}</span>
-                  <span className="font-medium">{h.name}</span>
+                  <span className="font-medium">{names[h.id][0]}</span>
                 </motion.button>
               ))}
 
@@ -132,7 +138,7 @@ export const DayEventsDialog: React.FC<DayEventsDialogProps> = ({
                         <CategoryTag category={p.category} />
                         <span className="flex items-center gap-1">
                           <Clock className="h-3 w-3" />
-                          {p.all_day ? "All day" : p.time || "No time"}
+                          {p.all_day ? t.allDay : p.time || t.noTime}
                         </span>
                         {p.location && (
                           <span className="flex items-center gap-1">
@@ -149,7 +155,7 @@ export const DayEventsDialog: React.FC<DayEventsDialogProps> = ({
               {total === 0 && holidays.length === 0 && (
                 <div className="py-8 text-center text-gray-400">
                   <CalendarDays className="mx-auto mb-2 h-10 w-10 text-pink-200" />
-                  <p className="text-sm">Nothing this day. Add a plan or a task!</p>
+                  <p className="text-sm">{t.nothingThatDay}</p>
                 </div>
               )}
             </div>
@@ -159,7 +165,7 @@ export const DayEventsDialog: React.FC<DayEventsDialogProps> = ({
               className="font-quick relative mt-4 w-full rounded-2xl bg-gradient-to-r from-rose-500 to-pink-500 transition-all hover:from-rose-600 hover:to-pink-600 hover:shadow-lg active:scale-[0.99]"
             >
               <Plus className="mr-2 h-4 w-4" />
-              Add on this day
+              {t.addThisDay}
             </Button>
           </div>
         )}

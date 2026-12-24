@@ -6,6 +6,8 @@ import { GameStreak, GameResponse, GameReaction,
           RepliesByResponseId} from '@/types'
 import { useAuth } from '@/contexts/AuthProvider'
 import { toast } from 'sonner'
+import { gameTexts } from '@/components/texts'
+import { textsNow } from '@/lib/i18n'
 
 
 // Hook para manejar el streak del juego
@@ -51,7 +53,7 @@ export const useGameStreak = () => {
 
     setGameStreak(updated)
     localStorage.setItem(`coupleGame_${user.id}`, JSON.stringify(updated))
-    toast.success(`Great! Your streak is now ${newStreak} days! ðŸ"¥`)
+    toast.success(textsNow(gameTexts).newStreak(newStreak))
   }, [user, gameStreak])
 
   return { gameStreak, updateStreak }
@@ -334,9 +336,9 @@ export const useReplies = (responses: GameResponse[]) => {
         grouped[key].sort((a, b) => a.created_at.localeCompare(b.created_at))
       }
       setRepliesByResponse(grouped)
-    } catch (e: any) {
+    } catch (e) {
       console.error(e)
-      toast.error(e?.message ?? 'No fue posible cargar las réplicas.')
+      toast.error(textsNow(gameTexts).repliesFailed)
     } finally {
       setLoading(false)
     }
@@ -346,7 +348,7 @@ export const useReplies = (responses: GameResponse[]) => {
     async (responseId: string, content: string, isPrivate = false) => {
       if (!user) return
       if (!content.trim()) {
-        toast.error('Escribe algo para responder.')
+        toast.error(textsNow(gameTexts).replyEmpty)
         return
       }
       try {
@@ -361,10 +363,10 @@ export const useReplies = (responses: GameResponse[]) => {
           arr.push(reply)
           return { ...prev, [responseId]: arr }
         })
-        toast.success('Respuesta enviada ✅')
-      } catch (e: any) {
+        toast.success(textsNow(gameTexts).replySent)
+      } catch (e) {
         console.error(e)
-        toast.error(e?.message ?? 'No fue posible enviar la respuesta.')
+        toast.error(textsNow(gameTexts).replyFailed)
       }
     },
     [user],

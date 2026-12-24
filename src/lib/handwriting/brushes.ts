@@ -13,7 +13,6 @@ import type { BrushType } from './types'
 
 export interface Brush {
   id: BrushType
-  label: string
   /** grosor por defecto (px lógicos) */
   defaultSize: number
   /** rango sugerido para el slider */
@@ -36,7 +35,6 @@ export interface Brush {
 export const BRUSHES: Record<BrushType, Brush> = {
   pen: {
     id: 'pen',
-    label: 'Bolígrafo',
     defaultSize: 3.5,
     min: 1,
     max: 12,
@@ -52,7 +50,6 @@ export const BRUSHES: Record<BrushType, Brush> = {
   },
   fountain: {
     id: 'fountain',
-    label: 'Pluma',
     defaultSize: 5,
     min: 2,
     max: 16,
@@ -68,7 +65,6 @@ export const BRUSHES: Record<BrushType, Brush> = {
   },
   marker: {
     id: 'marker',
-    label: 'Marcador',
     defaultSize: 8,
     min: 4,
     max: 24,
@@ -84,7 +80,6 @@ export const BRUSHES: Record<BrushType, Brush> = {
   },
   highlighter: {
     id: 'highlighter',
-    label: 'Resaltador',
     defaultSize: 18,
     min: 10,
     max: 36,
@@ -101,7 +96,6 @@ export const BRUSHES: Record<BrushType, Brush> = {
   },
   pencil: {
     id: 'pencil',
-    label: 'Lápiz',
     defaultSize: 2.5,
     min: 1,
     max: 8,
@@ -117,7 +111,6 @@ export const BRUSHES: Record<BrushType, Brush> = {
   },
   neon: {
     id: 'neon',
-    label: 'Neón',
     defaultSize: 4,
     min: 2,
     max: 12,

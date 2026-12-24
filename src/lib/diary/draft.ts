@@ -1,6 +1,6 @@
 /** Una carta mientras se escribe. */
 
-import { HANDWRITING, isHandwritten, type Letter } from "./letters"
+import { HANDWRITING, UNTITLED, isHandwritten, type Letter } from "./letters"
 
 export interface Draft {
   mode: "texto" | "mano"
@@ -30,7 +30,7 @@ export const blankDraft = (today: string): Draft => ({
 export const draftOf = (letter: SavedLetter): Draft => ({
   mode: isHandwritten(letter) ? "mano" : "texto",
   mood: letter.mood,
-  title: letter.title,
+  title: letter.title === UNTITLED ? "" : letter.title,
   text: isHandwritten(letter) ? "" : letter.content,
   drawing: "",
   photos: [...(letter.photos ?? [])],
@@ -47,7 +47,7 @@ export const missingText = ({ mode, text, drawing, photos }: Draft): boolean =>
   mode === "texto" ? !text.trim() : !drawing && !photos.some(isDrawing)
 
 export const toLetterFields = ({ mode, mood, title, text, drawing, photos, date, isPrivate }: Draft) => ({
-  title: title.trim() || "Sin título",
+  title: title.trim() || UNTITLED,
   content: mode === "mano" ? HANDWRITING : text.trim(),
   mood,
   isPrivate,

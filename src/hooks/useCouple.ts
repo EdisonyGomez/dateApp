@@ -2,7 +2,9 @@
 
 import { useCallback, useMemo } from "react"
 import { useQueryClient } from "@tanstack/react-query"
+import { pageTexts } from "@/components/texts"
 import { useAuth } from "@/contexts/AuthProvider"
+import { useTexts } from "@/hooks/useLanguage"
 import { parseLook, starterLook, type Look } from "@/lib/avatars/look"
 import { supabase } from "@/lib/supabase"
 import type { Profile } from "@/types"
@@ -19,26 +21,27 @@ const firstName = (name: string | null | undefined, fallback: string) => name?.t
 
 export function useCouple() {
   const { user, profile, partner: linked, coupleLoading } = useAuth()
+  const t = useTexts(pageTexts)
 
   const me = useMemo((): Person => {
     const base = starterLook(user!.id, profile?.partner_id)
     return {
       id: user!.id,
-      name: firstName(profile?.name ?? user!.user_metadata?.name, "Yo"),
+      name: firstName(profile?.name ?? user!.user_metadata?.name, t.me),
       photo: profile?.avatar_url ?? null,
       look: parseLook(profile?.avatar_look, base),
     }
-  }, [user, profile])
+  }, [user, profile, t])
 
   const partner = useMemo((): Person | null => {
     if (!linked) return null
     return {
       id: linked.id,
-      name: firstName(linked.name, "Tu pareja"),
+      name: firstName(linked.name, t.partner),
       photo: linked.avatar_url ?? null,
       look: parseLook(linked.avatar_look, starterLook(linked.id, user!.id)),
     }
-  }, [linked, user])
+  }, [linked, user, t])
 
   return { me, partner, loading: coupleLoading }
 }

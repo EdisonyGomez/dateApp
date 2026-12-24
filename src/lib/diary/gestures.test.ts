@@ -115,9 +115,15 @@ it("heartedLetters separa los corazones que di de los que me dieron", () => {
 
 describe("frases", () => {
   it("dicen qué pasó y a quién", () => {
-    expect(sentText("abrazo", "Beto")).toBe("Beto recibe tu abrazo")
-    expect(sentText("choque", "Beto")).toBe("Beto recibe tu choque de manos")
-    expect(receivedText("beso", 1, "Beto")).toBe("Beto te mandó un beso")
-    expect(receivedText("abrazo", 3, "Beto")).toBe("Beto te mandó 3 abrazos")
+    expect(sentText("abrazo", "Beto", "es")).toBe("Beto recibe tu abrazo")
+    expect(sentText("choque", "Beto", "es")).toBe("Beto recibe tu choque de manos")
+    expect(receivedText("beso", 1, "Beto", "es")).toBe("Beto te mandó un beso")
+    expect(receivedText("abrazo", 3, "Beto", "es")).toBe("Beto te mandó 3 abrazos")
+  })
+
+  it("en inglés", () => {
+    expect(sentText("abrazo", "Beto", "en")).toBe("Your hug is on its way to Beto")
+    expect(receivedText("beso", 1, "Beto", "en")).toBe("Beto sent you a kiss")
+    expect(receivedText("corazon", 2, "Beto", "en")).toBe("Beto sent you 2 hearts")
   })
 })

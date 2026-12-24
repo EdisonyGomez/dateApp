@@ -7,6 +7,7 @@ import React, {
   ReactNode
 } from 'react'
 import { Session, User as SupabaseUser } from '@supabase/supabase-js'
+import { useAccountLanguage } from '@/hooks/useAccountLanguage'
 import { supabase } from '@/lib/supabase'
 import { useQuery } from '@tanstack/react-query'
 import { AuthContextType, Partner, Profile } from '@/types'
@@ -62,6 +63,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
     },
     staleTime: Infinity
   })
+
+  useAccountLanguage(profile)
 
   // 3️⃣ Fetch del perfil de la pareja (solo si hay partner_id)
   const { data: partner, isLoading: partnerLoading } = useQuery<Partner | null>({

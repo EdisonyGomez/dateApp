@@ -3,6 +3,8 @@ import type { Look } from "@/lib/avatars/look"
 import { hasFilters, NO_FILTERS, type LetterFilters } from "@/lib/diary/letters"
 import { CloseIcon } from "./icons"
 import { MoodFace } from "./MoodFace"
+import { useTexts } from "@/hooks/useLanguage"
+import { searchTexts } from "./texts"
 
 interface Props {
   panel: RefObject<HTMLElement>
@@ -18,6 +20,7 @@ interface Props {
 
 /** El buscador: escondido hasta que se pide. La página sigue viva detrás. */
 export function LetterSearch({ panel, filters, onChange, moods, look, today, onClose, onWatch }: Props) {
+  const t = useTexts(searchTexts)
   const field = useRef<HTMLInputElement>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
   const { typing, lift } = useKeyboardSpace()
@@ -45,13 +48,13 @@ export function LetterSearch({ panel, filters, onChange, moods, look, today, onC
       onFocus={() => onWatch(field.current!)}
     >
       <header>
-        <h2 id="letter-search-title">Buscar</h2>
-        <button ref={closeButton} type="button" className="diary-round" aria-label="Cerrar la búsqueda" onClick={onClose}>
+        <h2 id="letter-search-title">{t.title}</h2>
+        <button ref={closeButton} type="button" className="diary-round" aria-label={t.close} onClick={onClose}>
           <CloseIcon />
         </button>
       </header>
       <label className="diary-label" htmlFor="letter-search-text">
-        Una palabra de la carta
+        {t.word}
       </label>
       <input
         ref={field}
@@ -66,7 +69,7 @@ export function LetterSearch({ panel, filters, onChange, moods, look, today, onC
       {moods.length > 0 && (
         <div className="letter-search__extra">
           <p className="diary-label" id="letter-search-mood">
-            Cómo se sentía
+            {t.mood}
           </p>
           <div className="mood-strip" role="group" aria-labelledby="letter-search-mood">
             {moods.map((mood) => (
@@ -86,7 +89,7 @@ export function LetterSearch({ panel, filters, onChange, moods, look, today, onC
       <div className="letter-search__extra diary-pair">
         <div>
           <label className="diary-label" htmlFor="letter-search-day">
-            Un día
+            {t.day}
           </label>
           <input
             id="letter-search-day"
@@ -98,7 +101,7 @@ export function LetterSearch({ panel, filters, onChange, moods, look, today, onC
           />
         </div>
         <button type="button" className="diary-quiet" disabled={!hasFilters(filters)} onClick={() => onChange(NO_FILTERS)}>
-          Quitar filtros
+          {t.clear}
         </button>
       </div>
     </section>

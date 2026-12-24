@@ -5,6 +5,10 @@
 
 import { forwardRef, useImperativeHandle, useRef, type CSSProperties, type ReactNode } from "react"
 import type { Box } from "@/lib/avatars/placement"
+import { heartPath as heart } from "@/lib/paper"
+import { HeartDrift } from "./HeartDrift"
+import { useTexts } from "@/hooks/useLanguage"
+import { homeTexts } from "./texts"
 
 export interface SceneRef {
   /** dónde están las cosas, aunque todavía se estén levantando */
@@ -18,13 +22,10 @@ interface Props {
   unfold: boolean
   /** hay una carta recién puesta en el buzón */
   mailed: boolean
+  /** sube cada vez que hay algo que celebrar */
+  cheers: number
   onGift(gift: HTMLElement): void
 }
-
-const heart = (x: number, y: number, s: number) =>
-  `M${x} ${y + s * 0.9}C${x - s * 1.15} ${y + s * 0.15} ${x - s * 1.1} ${y - s * 0.85} ${x - s * 0.5} ${y - s * 0.85}` +
-  `C${x - s * 0.2} ${y - s * 0.85} ${x} ${y - s * 0.65} ${x} ${y - s * 0.4}C${x} ${y - s * 0.65} ${x + s * 0.2} ${y - s * 0.85} ` +
-  `${x + s * 0.5} ${y - s * 0.85}C${x + s * 1.1} ${y - s * 0.85} ${x + s * 1.15} ${y + s * 0.15} ${x} ${y + s * 0.9}Z`
 
 const STARS = [
   [34, 120],
@@ -103,7 +104,8 @@ const boxIn = (scene: Box, piece: HTMLElement): Box => ({
   height: piece.offsetHeight,
 })
 
-export const PaperScene = forwardRef<SceneRef, Props>(function PaperScene({ greeting, news, unfold, mailed, onGift }, ref) {
+export const PaperScene = forwardRef<SceneRef, Props>(function PaperScene({ greeting, news, unfold, mailed, cheers, onGift }, ref) {
+  const t = useTexts(homeTexts)
   const scene = useRef<HTMLDivElement>(null)
   const bench = useRef<HTMLDivElement>(null)
   const mailbox = useRef<HTMLDivElement>(null)
@@ -123,6 +125,7 @@ export const PaperScene = forwardRef<SceneRef, Props>(function PaperScene({ gree
       </div>
 
       <div className="paper-art" aria-hidden>
+        <HeartDrift where="sky" cheers={cheers} />
         <Hung name="sky" after={0.25}>
           <svg viewBox="0 0 100 100">
             <g className="paper-sun">
@@ -252,7 +255,7 @@ export const PaperScene = forwardRef<SceneRef, Props>(function PaperScene({ gree
       <button
         type="button"
         className="paper-gift"
-        aria-label="Abrir la sorpresa del día"
+        aria-label={t.openSurprise}
         onClick={(event) => onGift(event.currentTarget)}
       >
         <span className="paper-pop" style={delay(0.36)}>

@@ -1,5 +1,7 @@
 /** Lo que acompaña a cada avatar en la página: un botón invisible para tocarlo o arrastrarlo, y su globo de texto. */
 
+import { textsNow } from "@/lib/i18n"
+import { avatarLines } from "../lines"
 import type { Role } from "../troupe"
 import type { Actor } from "./actor"
 
@@ -37,7 +39,7 @@ export class Companion {
   }
 
   set name(name: string) {
-    this.#handle.setAttribute("aria-label", `Saludar a ${name}`)
+    this.#handle.setAttribute("aria-label", textsNow(avatarLines).greet(name))
   }
 
   say(text: string, seconds: number) {

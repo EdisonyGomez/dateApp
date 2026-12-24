@@ -18,6 +18,12 @@
   --plain: Quicksand, Nunito, system-ui, sans-serif;
   --bar: 62px;
   --side: max(18px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --wash-1: #fbcfe8b3;
+  --wash-2: #fecdd3a6;
+  --wash-3: #f5d0fe80;
+  --wash-4: #fef0c7cc;
+  --wash-from: #fce7f3;
+  --wash-to: #e0f2fe;
   --enter: cubic-bezier(0.16, 1, 0.3, 1);
   --exit: cubic-bezier(0.7, 0, 0.84, 0);
 }
@@ -66,6 +72,8 @@
   --leaves: #ff9fb9;
   --leaves-light: #ffbfd0;
   --cloud: #fff;
+  --wash-from: #ffe3e0;
+  --wash-to: #fff1da;
 }
 .diary-app[data-light="dia"] {
   --sky-1: #a9dcf8;
@@ -91,6 +99,8 @@
   --leaves-light: #ff98b1;
   --cloud: #ffe9a8;
   --window: #ffe9a8;
+  --wash-from: #ffe0d6;
+  --wash-to: #f3e2fb;
 }
 .diary-app[data-light="noche"] {
   --sky-1: #39336b;
@@ -105,6 +115,12 @@
   --cloud: #8d7cc0;
   --window: #ffdf87;
   --cut: #cfc3ea;
+  --wash-1: #d9ccf8cc;
+  --wash-2: #f6cbe2b3;
+  --wash-3: #cdd8fbcc;
+  --wash-4: #e7d3fbb3;
+  --wash-from: #e6defa;
+  --wash-to: #dfe6fc;
 }
 
 /* ───────── piezas que se repiten ───────── */
@@ -628,8 +644,11 @@
 
 /* ───────── página de cartas ───────── */
 
-.diary {
-  background: var(--paper);
+.diary,
+.composer,
+.studio {
+  /* los corazones van detrás del contenido, no detrás de la app */
+  isolation: isolate;
 }
 .diary-page {
   position: relative;
@@ -1466,8 +1485,9 @@ body:has(.diary-app) [data-sonner-toast][data-styled="true"] {
       position: relative;
       width: fit-content;
       margin-inline: auto;
-      padding: 4px 18px;
-      background: var(--paper);
+      padding: 6px 18px;
+      border-radius: 99px;
+      background: var(--milk);
     }
   }
   .diary-row {

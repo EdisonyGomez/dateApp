@@ -3,11 +3,13 @@ import { Portrait } from "@/components/avatars/Portrait"
 import { BookReaderModal } from "@/components/BookReaderModal"
 import { HandwritingBookModal } from "@/components/HandwritingBookModal"
 import type { Person } from "@/hooks/useCouple"
+import { useLanguage, useTexts } from "@/hooks/useLanguage"
 import { usePhotoUrls } from "@/hooks/usePhotoUrls"
-import { bookPages, dayLabel, excerpt, isHandwritten, writtenAt, type Letter } from "@/lib/diary/letters"
+import { bookPages, dayLabel, excerpt, isHandwritten, titleOf, writtenAt, type Letter } from "@/lib/diary/letters"
 import { feelingOf, moodLabel } from "@/lib/diary/moods"
 import { ProfileModal } from "@/pages/ProfileModal"
 import { HeartIcon } from "./icons"
+import { cardTexts } from "./texts"
 
 const PREVIEW = 200
 
@@ -27,7 +29,10 @@ interface Props {
 
 export const LetterCard = memo(function LetterCard(props: Props) {
   const { letter, author, isMine, partnerName, heart, today, onEdit, onDelete, onHeart, onRead } = props
-  const { title, content, mood } = letter
+  const { content, mood } = letter
+  const t = useTexts(cardTexts)
+  const language = useLanguage()
+  const title = titleOf(letter, language)
   const [expanded, setExpanded] = useState(false)
   const [asBook, setAsBook] = useState(false)
   const drawn = isHandwritten(letter)
@@ -42,7 +47,7 @@ export const LetterCard = memo(function LetterCard(props: Props) {
           <button
             type="button"
             className="letter-stamp"
-            aria-label={isMine ? "Ver mi perfil" : `Ver el perfil de ${author.name}`}
+            aria-label={isMine ? t.myProfile : t.profileOf(author.name)}
           >
             <span>
               <Portrait
@@ -61,7 +66,7 @@ export const LetterCard = memo(function LetterCard(props: Props) {
         <div>
           <h4>{title}</h4>
           <p>
-            {author.name}, {moodLabel(mood).toLowerCase()}
+            {author.name}, {moodLabel(mood, language).toLowerCase()}
           </p>
         </div>
       </header>
@@ -78,10 +83,10 @@ export const LetterCard = memo(function LetterCard(props: Props) {
               if (!expanded) onRead()
             }}
           >
-            {expanded ? "Leer menos" : "Seguir leyendo"}
+            {expanded ? t.readLess : t.readMore}
           </button>
           <button type="button" className="diary-link" onClick={() => setAsBook(true)}>
-            Leer como libro
+            {t.asBook}
           </button>
         </div>
       )}
@@ -89,21 +94,21 @@ export const LetterCard = memo(function LetterCard(props: Props) {
 
       <footer>
         <span>
-          {isSaving ? "Guardando…" : writtenAt(letter.created_at)}
-          {letter.isPrivate && ", solo para ti"}
+          {isSaving ? t.saving : writtenAt(letter.created_at, language)}
+          {letter.isPrivate && `, ${t.onlyYou}`}
         </span>
         {isMine && heart && (
           <span className="letter-loved">
-            <HeartIcon /> A {partnerName} le encantó
+            <HeartIcon /> {t.lovedBy(partnerName)}
           </span>
         )}
         {isMine && !isSaving && (
           <>
-            <button type="button" className="diary-link" aria-label={`Editar ${title}`} onClick={() => onEdit(letter)}>
-              Editar
+            <button type="button" className="diary-link" aria-label={t.editLetter(title)} onClick={() => onEdit(letter)}>
+              {t.edit}
             </button>
-            <button type="button" className="diary-link" aria-label={`Borrar ${title}`} onClick={() => onDelete(letter)}>
-              Borrar
+            <button type="button" className="diary-link" aria-label={t.deleteLetter(title)} onClick={() => onDelete(letter)}>
+              {t.delete}
             </button>
           </>
         )}
@@ -112,11 +117,11 @@ export const LetterCard = memo(function LetterCard(props: Props) {
             type="button"
             className="letter-heart"
             aria-pressed={heart}
-            aria-label={`Me encanta: ${title}`}
+            aria-label={t.loveLetter(title)}
             onClick={(event) => onHeart(letter, event.currentTarget)}
           >
             <HeartIcon />
-            Me encanta
+            {t.love}
           </button>
         )}
       </footer>
@@ -128,7 +133,7 @@ export const LetterCard = memo(function LetterCard(props: Props) {
           pages={bookPages(content)}
           title={title}
           author={author.name}
-          dateLabel={dayLabel(letter.date, today)}
+          dateLabel={dayLabel(letter.date, today, language)}
           theme={isMine ? "own" : "partner"}
         />
       )}
@@ -138,6 +143,7 @@ export const LetterCard = memo(function LetterCard(props: Props) {
 
 /** Fotos y hojas escritas a mano; al tocarlas se abren en grande. */
 function LetterPhotos({ photos, title, drawn }: { photos: string[]; title: string; drawn: boolean }) {
+  const t = useTexts(cardTexts)
   const urls = usePhotoUrls(photos)
   const [open, setOpen] = useState<string | null>(null)
   if (photos.length === 0) return null
@@ -151,7 +157,7 @@ function LetterPhotos({ photos, title, drawn }: { photos: string[]; title: strin
             key={photo.slice(0, 120) + i}
             type="button"
             className={isDrawing ? "letter-drawing" : undefined}
-            aria-label={`Ver en grande ${isDrawing ? "lo escrito a mano" : `la foto ${i + 1}`} de ${title}`}
+            aria-label={isDrawing ? t.enlargeDrawing(title) : t.enlargePhoto(i + 1, title)}
             disabled={!urls[i]}
             onClick={() => setOpen(urls[i]!)}
           >

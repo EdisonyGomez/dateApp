@@ -8,6 +8,8 @@ import { GameService } from '@/lib/GameService'
 import { useAuth } from '@/contexts/AuthProvider'
 import { toast } from 'sonner'
 import { Star } from 'lucide-react'
+import { useTexts } from '@/hooks/useLanguage'
+import { gameTexts } from './texts'
 
 interface DailyQuestionCardProps {
   dailyQuestion: DailyQuestion
@@ -26,6 +28,7 @@ export const DailyQuestionCard: React.FC<DailyQuestionCardProps> = ({
   onUpdateStreak,
   // onNewQuestion
 }) => {
+  const t = useTexts(gameTexts)
   const { user } = useAuth()
   const [userAnswer, setUserAnswer] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -57,7 +60,7 @@ export const DailyQuestionCard: React.FC<DailyQuestionCardProps> = ({
         // Asegúrate de tipar 'profiles' como lo espera tu UI (si tu tipo lo marca requerido)
         profiles: {
           id: user.id,
-          name: user.user_metadata?.name ?? 'You',
+          name: user.user_metadata?.name ?? t.me,
           avatar_url: user.user_metadata?.avatar_url ?? null,
         } as any,
       }
@@ -65,10 +68,11 @@ export const DailyQuestionCard: React.FC<DailyQuestionCardProps> = ({
       onAnswerSubmitted(savedResponse)
       onUpdateStreak(today)
       setUserAnswer('')
-      toast.success('Answer saved and question deactivated! 🎉')
+      toast.success(t.answerSaved)
       // onNewQuestion()
-    } catch (e: any) {
-      toast.error(e?.message || 'Failed to save answer. Please try again.')
+    } catch (e) {
+      console.error('No se pudo guardar la respuesta:', e)
+      toast.error(t.answerFailed)
     } finally {
       setSubmitting(false)
     }
@@ -78,7 +82,7 @@ export const DailyQuestionCard: React.FC<DailyQuestionCardProps> = ({
   if (!dailyQuestion.game_questions) {
     return (
       <div className="p-6 bg-red-50 rounded-lg border border-red-200">
-        <p className="text-red-700">Error loading today's question. Please try again later.</p>
+        <p className="text-red-700">{t.questionFailed}</p>
       </div>
     )
   }
@@ -90,7 +94,7 @@ export const DailyQuestionCard: React.FC<DailyQuestionCardProps> = ({
       <div className="p-6 bg-gradient-to-r from-pink-50 to-purple-50 rounded-lg border">
         <div className="flex items-center justify-between mb-3">
           <Badge className={categoryColors[question.category]}>
-            {categoryEmojis[question.category]} {question.category}
+            {categoryEmojis[question.category]} {t.categories[question.category]?.name ?? question.category}
           </Badge>
           <Button
             variant="ghost"
@@ -110,7 +114,7 @@ export const DailyQuestionCard: React.FC<DailyQuestionCardProps> = ({
 
       <div className="space-y-3">
         <textarea
-          placeholder="Write your answer here..."
+          placeholder={t.yourAnswer}
           value={userAnswer}
           onChange={(e) => setUserAnswer(e.target.value)}
           className="w-full p-3 border rounded-md resize-none min-h-[100px]"
@@ -124,7 +128,7 @@ export const DailyQuestionCard: React.FC<DailyQuestionCardProps> = ({
             disabled={!canAnswer || !userAnswer.trim() || submitting}
           >
             <Star className="h-4 w-4 mr-2" />
-            {submitting ? 'Submitting...' : !canAnswer ? 'Already Played Today!' : 'Submit Answer'}
+            {submitting ? t.submitting : !canAnswer ? t.alreadyPlayed : t.submit}
           </Button>
         </div>
       </div>
@@ -132,7 +136,7 @@ export const DailyQuestionCard: React.FC<DailyQuestionCardProps> = ({
       {!canAnswer && (
         <div className="text-center p-4 bg-green-50 rounded-lg">
           <p className="text-sm text-green-700">
-            🎉 You've already played today! Come back tomorrow to continue your streak.
+            {t.alreadyPlayedHint}
           </p>
         </div>
       )}

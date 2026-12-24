@@ -4,24 +4,26 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { useTheater } from "@/components/avatars/theater"
 import { Portrait } from "@/components/avatars/Portrait"
+import { APP_NAME, LANGUAGE_NAMES } from "@/components/texts"
 import { useAuth } from "@/contexts/AuthProvider"
 import { useCouple } from "@/hooks/useCouple"
+import { useLanguage, useSetting, useTexts } from "@/hooks/useLanguage"
 import type { PartOfDay } from "@/lib/diary/clock"
 import { pathTo, type Section, type View } from "@/lib/diary/views"
+import { LANGUAGES, languageSetting, type Language } from "@/lib/i18n"
+import { motionSetting } from "@/lib/motionSetting"
+import { frameTexts } from "./texts"
 import { AlbumIcon, BookIcon, CalendarIcon, GamesIcon, HeartIcon, PenIcon, SearchIcon } from "./icons"
 import "./diary.css"
 
-const SECTION_INFO: Record<Section, { label: string; Icon: typeof BookIcon }> = {
-  diary: { label: "Diario", Icon: BookIcon },
-  album: { label: "Juntitos", Icon: AlbumIcon },
-  calendar: { label: "Calendario", Icon: CalendarIcon },
-  games: { label: "Juegos", Icon: GamesIcon },
-}
+const ICONS: Record<Section, typeof BookIcon> = { diary: BookIcon, album: AlbumIcon, calendar: CalendarIcon, games: GamesIcon }
 
 interface Props {
   view: View
@@ -35,7 +37,9 @@ interface Props {
 
 /** Lo que rodea todas las secciones: barra, menú de abajo en el teléfono y el menú de los avatares. */
 export function DiaryFrame({ view, light, overScene, search, children }: Props) {
+  const t = useTexts(frameTexts)
   const { troupe, status } = useTheater()
+  const isStill = useSetting(motionSetting) === "off"
   useEffect(() => {
     if (!["diary", "write", "avatar"].includes(view)) troupe.leave()
   }, [troupe, view])
@@ -43,11 +47,11 @@ export function DiaryFrame({ view, light, overScene, search, children }: Props) 
   const focused = view === "write" || view === "avatar"
 
   const link = (section: Section) => {
-    const { label, Icon } = SECTION_INFO[section]
+    const Icon = ICONS[section]
     return (
       <Link key={section} to={pathTo(section)} aria-current={view === section ? "page" : undefined}>
         <Icon />
-        {label}
+        {t.sections[section]}
       </Link>
     )
   }
@@ -56,7 +60,7 @@ export function DiaryFrame({ view, light, overScene, search, children }: Props) 
       <span>
         <PenIcon />
       </span>
-      Escribir
+      {t.write}
     </Link>
   )
 
@@ -67,13 +71,14 @@ export function DiaryFrame({ view, light, overScene, search, children }: Props) 
       data-no-3d={status === "unavailable" || undefined}
       data-focused={focused || undefined}
       data-panel={search?.open || undefined}
+      data-still-paper={isStill || undefined}
     >
       <header className="diary-bar" data-solid={!overScene || undefined}>
         <Link className="diary-brand" to="/">
           <HeartIcon />
-          M.Y. Diary
+          {APP_NAME}
         </Link>
-        <nav className="diary-sections" aria-label="Secciones">
+        <nav className="diary-sections" aria-label={t.sectionsLabel}>
           {link("diary")}
           {link("album")}
           {link("calendar")}
@@ -84,7 +89,7 @@ export function DiaryFrame({ view, light, overScene, search, children }: Props) 
           <button
             type="button"
             className="diary-round diary-tip"
-            aria-label="Buscar en el diario"
+            aria-label={t.search}
             aria-expanded={search.open}
             aria-controls="letter-search"
             id="open-search"
@@ -100,7 +105,7 @@ export function DiaryFrame({ view, light, overScene, search, children }: Props) 
       <main>{children}</main>
 
       {!focused && (
-        <nav className="diary-tabs" aria-label="Secciones">
+        <nav className="diary-tabs" aria-label={t.sectionsLabel}>
           {link("diary")}
           {link("album")}
           {pen}
@@ -115,12 +120,15 @@ export function DiaryFrame({ view, light, overScene, search, children }: Props) 
 function CoupleMenu() {
   const { signOut } = useAuth()
   const { me, partner, loading } = useCouple()
+  const t = useTexts(frameTexts)
+  const language = useLanguage()
+  const isStill = useSetting(motionSetting) === "off"
   const navigate = useNavigate()
   const face = { width: 96, height: 96, center: 1.36, tall: 1.5, yaw: 0 }
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="diary-couple diary-tip" aria-label="Tu avatar y tu cuenta">
+      <DropdownMenuTrigger className="diary-couple diary-tip" aria-label={t.menu}>
         {!loading && (
           <>
             <span>
@@ -135,13 +143,28 @@ function CoupleMenu() {
         )}
       </DropdownMenuTrigger>
       <DropdownMenuContent className="diary-menu" align="end" sideOffset={8}>
-        <DropdownMenuItem onSelect={() => navigate(pathTo("avatar"))}>Cambiar mi avatar</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => navigate("/edit-profile")}>Editar mi perfil</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => navigate(pathTo("avatar"))}>{t.changeAvatar}</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => navigate("/edit-profile")}>{t.editProfile}</DropdownMenuItem>
         {!loading && !partner && (
-          <DropdownMenuItem onSelect={() => navigate(pathTo("partner"))}>Vincular a mi pareja</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => navigate(pathTo("partner"))}>{t.linkPartner}</DropdownMenuItem>
         )}
+        <DropdownMenuItem onSelect={() => motionSetting.set(isStill ? "on" : "off")}>
+          {isStill ? t.resumeMotion : t.pauseMotion}
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => void signOut()}>Cerrar sesión</DropdownMenuItem>
+        <DropdownMenuRadioGroup
+          aria-label={t.language}
+          value={language}
+          onValueChange={(chosen) => languageSetting.set(chosen as Language)}
+        >
+          {LANGUAGES.map((option) => (
+            <DropdownMenuRadioItem key={option} value={option} lang={option}>
+              {LANGUAGE_NAMES[option]}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => void signOut()}>{t.signOut}</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   )

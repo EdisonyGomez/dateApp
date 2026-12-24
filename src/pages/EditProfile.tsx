@@ -29,6 +29,8 @@ import { useAuth } from "@/contexts/AuthProvider"
 import { supabase } from "@/lib/supabase"
 import { toast } from "sonner"
 import type { Profile } from "@/types"
+import { useTexts } from "@/hooks/useLanguage"
+import { editProfileTexts } from "./texts"
 
 interface WatchedMediaItem {
   title: string
@@ -37,6 +39,7 @@ interface WatchedMediaItem {
 }
 
 export default function EditProfile() {
+  const t = useTexts(editProfileTexts)
   const navigate = useNavigate()
   const { user } = useAuth()
   const [profile, setProfile] = useState<Profile | null>(null)
@@ -81,7 +84,7 @@ export default function EditProfile() {
       setNewMediaYourRating(null)
       setNewMediaPartnerRating(null)
     } else {
-      toast.error("El título de la película/serie no puede estar vacío.")
+      toast.error(t.watchedTitleMissing)
     }
   }
 
@@ -120,9 +123,9 @@ export default function EditProfile() {
     setLoading(false)
 
     if (error) {
-      toast.error("Error al actualizar el perfil. Por favor, inténtalo de nuevo.")
+      toast.error(t.saveFailed)
     } else {
-      toast.success("¡Perfil actualizado con éxito!")
+      toast.success(t.saved)
       navigate("/")
     }
   }
@@ -183,7 +186,7 @@ export default function EditProfile() {
             <Heart className="h-16 w-16 text-pink-500 animate-pulse mx-auto" />
             <div className="absolute inset-0 h-16 w-16 rounded-full bg-pink-500 opacity-20 animate-ping mx-auto"></div>
           </div>
-          <p className="text-xl text-gray-700 font-semibold">Cargando tu espacio personal...</p>
+          <p className="text-xl text-gray-700 font-semibold">{t.loading}</p>
           <div className="flex space-x-1 mt-4 justify-center">
             <Heart className="w-4 h-4 text-pink-500 animate-bounce" />
             <Heart className="w-4 h-4 text-pink-500 animate-bounce" style={{ animationDelay: "0.2s" }} />
@@ -206,7 +209,7 @@ export default function EditProfile() {
           className="mb-8 self-start md:self-center transition-all duration-300 ease-in-out hover:translate-x-[-4px] hover:shadow-lg hover:border-pink-300 text-gray-700 hover:text-pink-600 bg-white/80 backdrop-blur-sm border-pink-200 rounded-2xl px-6 py-3 font-semibold"
         >
           <ArrowLeft className="h-5 w-5 mr-2" />
-          Regresar al Dashboard
+          {t.back}
         </Button>
 
         <Card className="w-full max-w-4xl rounded-3xl shadow-2xl shadow-pink-200/50 border-0 bg-white/90 backdrop-blur-sm overflow-hidden">
@@ -225,10 +228,10 @@ export default function EditProfile() {
             </div>
 
             <CardTitle className="text-5xl font-extrabold bg-gradient-to-r from-pink-600 via-rose-500 to-purple-600 bg-clip-text text-transparent leading-tight">
-              Personaliza tu Perfil
+              {t.title}
             </CardTitle>
             <CardDescription className="text-xl text-gray-600 font-medium max-w-2xl mx-auto">
-              Haz que tu perfil refleje tu historia única y tus momentos más preciados. ✨
+              {t.subtitle}
             </CardDescription>
           </CardHeader>
 
@@ -239,9 +242,9 @@ export default function EditProfile() {
                 <div className="p-3 bg-gradient-to-br from-purple-400 to-pink-500 rounded-full shadow-lg">
                   <User className="h-6 w-6 text-white" />
                 </div>
-                <h3 className="text-3xl font-bold text-gray-800">Tu Foto de Perfil</h3>
+                <h3 className="text-3xl font-bold text-gray-800">{t.photo}</h3>
               </div>
-              <p className="text-lg text-gray-600 mb-8">Elige una imagen especial que te represente</p>
+              <p className="text-lg text-gray-600 mb-8">{t.photoHint}</p>
 
               <AvatarUploader size="xl" onAvatarUpdate={(url) => updateField("avatar_url", url)} />
             </div>
@@ -252,20 +255,20 @@ export default function EditProfile() {
                 <div className="p-3 bg-gradient-to-br from-pink-400 to-rose-500 rounded-full shadow-lg">
                   <Calendar className="h-6 w-6 text-white" />
                 </div>
-                <h3 className="text-3xl font-bold text-gray-800">Detalles Personales</h3>
+                <h3 className="text-3xl font-bold text-gray-800">{t.details}</h3>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-3 group">
                   <Label htmlFor="name" className="text-gray-700 font-semibold text-lg flex items-center gap-2">
                     <Heart className="h-4 w-4 text-pink-400" />
-                    Tu Nombre
+                    {t.name}
                   </Label>
                   <Input
                     id="name"
                     value={profile.name || ""}
                     onChange={(e) => updateField("name", e.target.value)}
-                    placeholder="Ej: Melo"
+                    placeholder={t.nameExample}
                     className="border-pink-200 focus:border-pink-400 focus:ring-pink-400 rounded-xl py-3 px-4 text-lg transition-all duration-300 group-hover:border-pink-300"
                   />
                 </div>
@@ -273,7 +276,7 @@ export default function EditProfile() {
                 <div className="space-y-3 group">
                   <Label htmlFor="birthday" className="text-gray-700 font-semibold text-lg flex items-center gap-2">
                     <Calendar className="h-4 w-4 text-pink-400" />
-                    Fecha de Cumpleaños
+                    {t.birthday}
                   </Label>
                   <Input
                     id="birthday"
@@ -287,7 +290,7 @@ export default function EditProfile() {
                 <div className="space-y-3 group">
                   <Label htmlFor="meet_date" className="text-gray-700 font-semibold text-lg flex items-center gap-2">
                     <Heart className="h-4 w-4 text-rose-400" />
-                    Día que se conocieron
+                    {t.met}
                   </Label>
                   <Input
                     id="meet_date"
@@ -301,13 +304,13 @@ export default function EditProfile() {
                 <div className="space-y-3 group">
                   <Label htmlFor="chinese_day" className="text-gray-700 font-semibold text-lg flex items-center gap-2">
                     <Star className="h-4 w-4 text-yellow-400" />
-                    Gotcha Day
+                    {t.gotchaDay}
                   </Label>
                   <Input
                     id="chinese_day"
                     value={profile.chinese_day || ""}
                     onChange={(e) => updateField("chinese_day", e.target.value)}
-                    placeholder="Ej: 2024-01-01"
+                    placeholder={t.gotchaDayExample}
                     className="border-pink-200 focus:border-pink-400 focus:ring-pink-400 rounded-xl py-3 px-4 text-lg transition-all duration-300 group-hover:border-pink-300"
                   />
                 </div>
@@ -315,13 +318,13 @@ export default function EditProfile() {
                 <div className="space-y-3 md:col-span-2 group">
                   <Label htmlFor="profession" className="text-gray-700 font-semibold text-lg flex items-center gap-2">
                     <User className="h-4 w-4 text-purple-400" />
-                    Profesión
+                    {t.profession}
                   </Label>
                   <Input
                     id="profession"
                     value={profile.profession || ""}
                     onChange={(e) => updateField("profession", e.target.value)}
-                    placeholder="Ej: Desarrollador de Software"
+                    placeholder={t.professionExample}
                     className="border-pink-200 focus:border-pink-400 focus:ring-pink-400 rounded-xl py-3 px-4 text-lg transition-all duration-300 group-hover:border-pink-300"
                   />
                 </div>
@@ -334,14 +337,14 @@ export default function EditProfile() {
                 <div className="p-3 bg-gradient-to-br from-pink-400 to-rose-500 rounded-full shadow-lg">
                   <Smile className="h-6 w-6 text-white" />
                 </div>
-                <h3 className="text-3xl font-bold text-gray-800">Tus Gustos y Pasatiempos</h3>
+                <h3 className="text-3xl font-bold text-gray-800">{t.tastes}</h3>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-3 group">
                   <Label htmlFor="languages" className="text-gray-700 font-semibold text-lg flex items-center gap-2">
                     <BookOpen className="h-4 w-4 text-purple-400" />
-                    Idiomas que hablas
+                    {t.languages}
                   </Label>
                   <Textarea
                     id="languages"
@@ -355,7 +358,7 @@ export default function EditProfile() {
                           .filter(Boolean),
                       )
                     }
-                    placeholder="Ej: Español, Inglés, Francés"
+                    placeholder={t.languagesExample}
                     className="border-pink-200 focus:border-pink-400 focus:ring-pink-400 rounded-xl py-3 px-4 text-lg min-h-[100px] transition-all duration-300 group-hover:border-pink-300"
                   />
                 </div>
@@ -366,7 +369,7 @@ export default function EditProfile() {
                     className="text-gray-700 font-semibold text-lg flex items-center gap-2"
                   >
                     <Utensils className="h-4 w-4 text-pink-400" />
-                    Comidas favoritas
+                    {t.foods}
                   </Label>
                   <Textarea
                     id="favorite_foods"
@@ -380,7 +383,7 @@ export default function EditProfile() {
                           .filter(Boolean),
                       )
                     }
-                    placeholder="Ej: Pizza, Sushi, Tacos"
+                    placeholder={t.foodsExample}
                     className="border-pink-200 focus:border-pink-400 focus:ring-pink-400 rounded-xl py-3 px-4 text-lg min-h-[100px] transition-all duration-300 group-hover:border-pink-300"
                   />
                 </div>
@@ -388,7 +391,7 @@ export default function EditProfile() {
                 <div className="space-y-3 md:col-span-2 group">
                   <Label htmlFor="hobbies" className="text-gray-700 font-semibold text-lg flex items-center gap-2">
                     <Heart className="h-4 w-4 text-purple-400" />
-                    Pasatiempos
+                    {t.hobbies}
                   </Label>
                   <Textarea
                     id="hobbies"
@@ -402,10 +405,10 @@ export default function EditProfile() {
                           .filter(Boolean),
                       )
                     }
-                    placeholder="Ej: Leer novelas románticas | Caminar por la playa | Cocinar postres"
+                    placeholder={t.hobbiesExample}
                     className="border-pink-200 focus:border-pink-400 focus:ring-pink-400 rounded-xl py-3 px-4 text-lg min-h-[100px] transition-all duration-300 group-hover:border-pink-300"
                   />
-                  <p className="text-sm text-gray-500">Separa cada pasatiempo con " | " (barra vertical)</p>
+                  <p className="text-sm text-gray-500">{t.hobbiesHint}</p>
                 </div>
 
                 <div className="space-y-3 group">
@@ -414,13 +417,13 @@ export default function EditProfile() {
                     className="text-gray-700 font-semibold text-lg flex items-center gap-2"
                   >
                     <Music className="h-4 w-4 text-pink-400" />
-                    Género musical favorito
+                    {t.genre}
                   </Label>
                   <Input
                     id="favorite_music"
                     value={profile.favorite_music || ""}
                     onChange={(e) => updateField("favorite_music", e.target.value)}
-                    placeholder="Ej: Pop, Rock, Clásica"
+                    placeholder={t.genreExample}
                     className="border-pink-200 focus:border-pink-400 focus:ring-pink-400 rounded-xl py-3 px-4 text-lg transition-all duration-300 group-hover:border-pink-300"
                   />
                 </div>
@@ -431,16 +434,16 @@ export default function EditProfile() {
                     className="text-gray-700 font-semibold text-lg flex items-center gap-2"
                   >
                     <Music className="h-4 w-4 text-purple-400" />
-                    Canciones favoritas
+                    {t.songs}
                   </Label>
                   <Textarea
                     id="favorite_songs"
                     value={favoriteSongsText}
                     onChange={(e) => setFavoriteSongsText(e.target.value)}
-                    placeholder="Ej: Bohemian Rhapsody - Queen | Yellow - Coldplay | Let It Be - The Beatles"
+                    placeholder={t.songsExample}
                     className="border-pink-200 focus:border-pink-400 focus:ring-pink-400 rounded-xl py-3 px-4 text-lg min-h-[100px] transition-all duration-300 group-hover:border-pink-300"
                   />
-                  <p className="text-sm text-gray-500">Separa cada canción con " | " (barra vertical)</p>
+                  <p className="text-sm text-gray-500">{t.songsHint}</p>
                 </div>
 
                 <div className="space-y-3 md:col-span-2 group">
@@ -449,16 +452,16 @@ export default function EditProfile() {
                     className="text-gray-700 font-semibold text-lg flex items-center gap-2"
                   >
                     <Film className="h-4 w-4 text-pink-400" />
-                    Películas favoritas
+                    {t.movies}
                   </Label>
                   <Textarea
                     id="favorite_movies"
                     value={favoriteMoviesText}
                     onChange={(e) => setFavoriteMoviesText(e.target.value)}
-                    placeholder="Ej: Eden Lake | The Notebook | Everything Everywhere All At Once"
+                    placeholder={t.moviesExample}
                     className="border-pink-200 focus:border-pink-400 focus:ring-pink-400 rounded-xl py-3 px-4 text-lg min-h-[100px] transition-all duration-300 group-hover:border-pink-300"
                   />
-                  <p className="text-sm text-gray-500">Separa cada película con " | " (barra vertical)</p>
+                  <p className="text-sm text-gray-500">{t.moviesHint}</p>
                 </div>
               </div>
             </div>
@@ -469,30 +472,30 @@ export default function EditProfile() {
                 <div className="p-3 bg-gradient-to-br from-blue-400 to-purple-500 rounded-full shadow-lg">
                   <Film className="h-6 w-6 text-white" />
                 </div>
-                <h3 className="text-3xl font-bold text-gray-800">Películas/Series Vistas Juntos</h3>
+                <h3 className="text-3xl font-bold text-gray-800">{t.watched}</h3>
               </div>
               <p className="text-lg text-gray-600 mb-8">
-                Registra las películas y series que han disfrutado juntos y sus puntuaciones.
+                {t.watchedHint}
               </p>
 
               {/* Formulario para añadir nueva entrada */}
               <div className="bg-pink-50/50 p-6 rounded-2xl border border-pink-100 space-y-4">
                 <div className="space-y-3">
                   <Label htmlFor="newMediaTitle" className="text-gray-700 font-semibold text-lg">
-                    Título
+                    {t.watchedTitle}
                   </Label>
                   <Input
                     id="newMediaTitle"
                     value={newMediaTitle}
                     onChange={(e) => setNewMediaTitle(e.target.value)}
-                    placeholder="Ej: La La Land, The Office"
+                    placeholder={t.watchedTitleExample}
                     className="border-pink-200 focus:border-pink-400 focus:ring-pink-400 rounded-xl py-3 px-4 text-lg"
                   />
                 </div>
                 <div className="grid grid-cols-1 gap-4">
                   <div className="space-y-3">
                     <Label htmlFor="newMediaYourRating" className="text-gray-700 font-semibold text-lg">
-                      Tu Puntuación (1-5)
+                      {t.yourRating}
                     </Label>
                     <Input
                       id="newMediaYourRating"
@@ -501,7 +504,7 @@ export default function EditProfile() {
                       max="5"
                       value={newMediaYourRating === null ? "" : newMediaYourRating}
                       onChange={(e) => setNewMediaYourRating(Number.parseInt(e.target.value) || null)}
-                      placeholder="Ej: 5"
+                      placeholder={t.ratingExample}
                       className="border-pink-200 focus:border-pink-400 focus:ring-pink-400 rounded-xl py-3 px-4 text-lg"
                     />
                   </div>
@@ -511,7 +514,7 @@ export default function EditProfile() {
                   className="w-full bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white rounded-xl py-3 font-semibold shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1"
                 >
                   <Plus className="h-5 w-5 mr-2" />
-                  Añadir Película/Serie
+                  {t.addWatched}
                 </Button>
               </div>
 
@@ -519,7 +522,7 @@ export default function EditProfile() {
               <div className="space-y-4">
                 {watchedMedia.length === 0 ? (
                   <p className="text-center text-gray-500 italic">
-                    Aún no has añadido ninguna película o serie vista juntos.
+                    {t.nothingWatched}
                   </p>
                 ) : (
                   watchedMedia.map((media, index) => (
@@ -532,11 +535,11 @@ export default function EditProfile() {
                         <div className="flex items-center gap-4 text-sm text-gray-600 mt-1">
                           <span className="flex items-center gap-1">
                             <User className="h-4 w-4 text-pink-400" />
-                            Tu Puntuación: {media.your_rating || "N/A"} <Star className="h-3 w-3 text-yellow-500" />
+                            {t.rating(media.your_rating)} <Star className="h-3 w-3 text-yellow-500" />
                           </span>
                           <span className="flex items-center gap-1">
                             <Users className="h-4 w-4 text-rose-400" />
-                            Pareja: {media.partner_rating || "N/A"} <Star className="h-3 w-3 text-yellow-500" />
+                            {t.partnerRating(media.partner_rating)} <Star className="h-3 w-3 text-yellow-500" />
                           </span>
                         </div>
                       </div>
@@ -544,6 +547,7 @@ export default function EditProfile() {
                         variant="ghost"
                         size="sm"
                         onClick={() => handleRemoveMedia(index)}
+                        aria-label={t.removeWatched(media.title)}
                         className="text-red-500 hover:bg-red-50"
                       >
                         <X className="h-4 w-4" />
@@ -560,32 +564,32 @@ export default function EditProfile() {
                 <div className="p-3 bg-gradient-to-br from-rose-400 to-pink-500 rounded-full shadow-lg">
                   <Heart className="h-6 w-6 text-white" />
                 </div>
-                <h3 className="text-3xl font-bold text-gray-800">Nuestra Historia</h3>
+                <h3 className="text-3xl font-bold text-gray-800">{t.story}</h3>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-3 md:col-span-2 group">
                   <Label htmlFor="love_story" className="text-gray-700 font-semibold text-lg flex items-center gap-2">
-                    💖 Nuestra Historia de Amor
+                    💖 {t.loveStory}
                   </Label>
                   <Textarea
                     id="love_story"
                     value={profile.love_story || ""}
                     onChange={(e) => updateField("love_story", e.target.value)}
-                    placeholder="Cuenta cómo comenzó todo..."
+                    placeholder={t.loveStoryHint}
                     className="border-pink-200 focus:border-pink-400 focus:ring-pink-400 rounded-xl py-3 px-4 text-lg min-h-[120px] transition-all duration-300 group-hover:border-pink-300"
                   />
                 </div>
 
                 <div className="space-y-3 group">
                   <Label htmlFor="couple_song" className="text-gray-700 font-semibold text-lg flex items-center gap-2">
-                    🎵 Nuestra Canción
+                    🎵 {t.song}
                   </Label>
                   <Input
                     id="couple_song"
                     value={profile.couple_song || ""}
                     onChange={(e) => updateField("couple_song", e.target.value)}
-                    placeholder="Ej: Perfect - Ed Sheeran"
+                    placeholder={t.songExample}
                     className="border-pink-200 focus:border-pink-400 focus:ring-pink-400 rounded-xl py-3 px-4 text-lg transition-all duration-300 group-hover:border-pink-300"
                   />
                 </div>
@@ -596,7 +600,7 @@ export default function EditProfile() {
                     className="text-gray-700 font-semibold text-lg flex items-center gap-2"
                   >
                     <MapPin className="h-4 w-4 text-rose-400" />
-                    Lugares Especiales
+                    {t.places}
                   </Label>
                   <Textarea
                     id="special_places"
@@ -610,10 +614,10 @@ export default function EditProfile() {
                           .filter(Boolean),
                       )
                     }
-                    placeholder="Ej: Playa del Carmen donde nos conocimos | Parque Central de nuestra primera cita | Café Luna donde nos comprometimos"
+                    placeholder={t.placesExample}
                     className="border-pink-200 focus:border-pink-400 focus:ring-pink-400 rounded-xl py-3 px-4 text-lg min-h-[100px] transition-all duration-300 group-hover:border-pink-300"
                   />
-                  <p className="text-sm text-gray-500">Separa cada lugar con " | " (barra vertical)</p>
+                  <p className="text-sm text-gray-500">{t.placesHint}</p>
                 </div>
 
                 <div className="space-y-3 md:col-span-2 group">
@@ -621,7 +625,7 @@ export default function EditProfile() {
                     htmlFor="favorite_activities"
                     className="text-gray-700 font-semibold text-lg flex items-center gap-2"
                   >
-                    🎯 Actividades que amamos hacer juntos
+                    🎯 {t.activities}
                   </Label>
                   <Textarea
                     id="favorite_activities"
@@ -635,10 +639,10 @@ export default function EditProfile() {
                           .filter(Boolean),
                       )
                     }
-                    placeholder="Ej: Cocinar juntos los domingos | Ver películas de terror abrazados | Viajar a lugares nuevos | Bailar en la sala"
+                    placeholder={t.activitiesExample}
                     className="border-pink-200 focus:border-pink-400 focus:ring-pink-400 rounded-xl py-3 px-4 text-lg min-h-[100px] transition-all duration-300 group-hover:border-pink-300"
                   />
-                  <p className="text-sm text-gray-500">Separa cada actividad con " | " (barra vertical)</p>
+                  <p className="text-sm text-gray-500">{t.activitiesHint}</p>
                 </div>
               </div>
             </div>
@@ -649,7 +653,7 @@ export default function EditProfile() {
                 <div className="p-3 bg-gradient-to-br from-purple-400 to-pink-500 rounded-full shadow-lg">
                   <Star className="h-6 w-6 text-white" />
                 </div>
-                <h3 className="text-3xl font-bold text-gray-800">Detalles Adicionales</h3>
+                <h3 className="text-3xl font-bold text-gray-800">{t.more}</h3>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -658,7 +662,7 @@ export default function EditProfile() {
                     htmlFor="dream_destinations"
                     className="text-gray-700 font-semibold text-lg flex items-center gap-2"
                   >
-                    ✈️ Destinos de ensueño
+                    ✈️ {t.destinations}
                   </Label>
                   <Textarea
                     id="dream_destinations"
@@ -672,15 +676,15 @@ export default function EditProfile() {
                           .filter(Boolean),
                       )
                     }
-                    placeholder="Ej: París para nuestra luna de miel | Japón en primavera | Santorini al atardecer"
+                    placeholder={t.destinationsExample}
                     className="border-pink-200 focus:border-pink-400 focus:ring-pink-400 rounded-xl py-3 px-4 text-lg min-h-[100px] transition-all duration-300 group-hover:border-pink-300"
                   />
-                  <p className="text-sm text-gray-500">Separa cada destino con " | " (barra vertical)</p>
+                  <p className="text-sm text-gray-500">{t.destinationsHint}</p>
                 </div>
 
                 <div className="space-y-3 group">
                   <Label htmlFor="future_goals" className="text-gray-700 font-semibold text-lg flex items-center gap-2">
-                    🎯 Metas como pareja
+                    🎯 {t.goals}
                   </Label>
                   <Textarea
                     id="future_goals"
@@ -694,10 +698,10 @@ export default function EditProfile() {
                           .filter(Boolean),
                       )
                     }
-                    placeholder="Ej: Comprar nuestra primera casa | Adoptar una mascota | Aprender a bailar salsa juntos"
+                    placeholder={t.goalsExample}
                     className="border-pink-200 focus:border-pink-400 focus:ring-pink-400 rounded-xl py-3 px-4 text-lg min-h-[100px] transition-all duration-300 group-hover:border-pink-300"
                   />
-                  <p className="text-sm text-gray-500">Separa cada meta con " | " (barra vertical)</p>
+                  <p className="text-sm text-gray-500">{t.goalsHint}</p>
                 </div>
 
                 <div className="space-y-3 group">
@@ -705,7 +709,7 @@ export default function EditProfile() {
                     htmlFor="love_languages"
                     className="text-gray-700 font-semibold text-lg flex items-center gap-2"
                   >
-                    💕 Lenguajes del amor
+                    💕 {t.loveLanguages}
                   </Label>
                   <Textarea
                     id="love_languages"
@@ -719,15 +723,15 @@ export default function EditProfile() {
                           .filter(Boolean),
                       )
                     }
-                    placeholder="Ej: Palabras de afirmación | Tiempo de calidad | Contacto físico | Actos de servicio | Regalos"
+                    placeholder={t.loveLanguagesExample}
                     className="border-pink-200 focus:border-pink-400 focus:ring-pink-400 rounded-xl py-3 px-4 text-lg min-h-[100px] transition-all duration-300 group-hover:border-pink-300"
                   />
-                  <p className="text-sm text-gray-500">Separa cada lenguaje con " | " (barra vertical)</p>
+                  <p className="text-sm text-gray-500">{t.loveLanguagesHint}</p>
                 </div>
 
                 <div className="space-y-3 group">
                   <Label htmlFor="pet_names" className="text-gray-700 font-semibold text-lg flex items-center gap-2">
-                    🥰 Apodos cariñosos
+                    🥰 {t.petNames}
                   </Label>
                   <Textarea
                     id="pet_names"
@@ -741,10 +745,10 @@ export default function EditProfile() {
                           .filter(Boolean),
                       )
                     }
-                    placeholder="Ej: Mi amor | Corazón | Bebé | Princesa | Mi vida"
+                    placeholder={t.petNamesExample}
                     className="border-pink-200 focus:border-pink-400 focus:ring-pink-400 rounded-xl py-3 px-4 text-lg min-h-[100px] transition-all duration-300 group-hover:border-pink-300"
                   />
-                  <p className="text-sm text-gray-500">Separa cada apodo con " | " (barra vertical)</p>
+                  <p className="text-sm text-gray-500">{t.petNamesHint}</p>
                 </div>
 
                 <div className="space-y-3 md:col-span-2 group">
@@ -752,7 +756,7 @@ export default function EditProfile() {
                     htmlFor="relationship_milestones"
                     className="text-gray-700 font-semibold text-lg flex items-center gap-2"
                   >
-                    🏆 Hitos importantes de nuestra relación
+                    🏆 {t.milestones}
                   </Label>
                   <Textarea
                     id="relationship_milestones"
@@ -766,10 +770,10 @@ export default function EditProfile() {
                           .filter(Boolean),
                       )
                     }
-                    placeholder="Ej: Primera cita en el café Luna | Primer te amo en el parque | Mudarnos juntos | Conocer a nuestras familias"
+                    placeholder={t.milestonesExample}
                     className="border-pink-200 focus:border-pink-400 focus:ring-pink-400 rounded-xl py-3 px-4 text-lg min-h-[120px] transition-all duration-300 group-hover:border-pink-300"
                   />
-                  <p className="text-sm text-gray-500">Separa cada hito con " | " (barra vertical)</p>
+                  <p className="text-sm text-gray-500">{t.milestonesHint}</p>
                 </div>
               </div>
             </div>
@@ -782,7 +786,7 @@ export default function EditProfile() {
                 className="border-2 border-pink-300 text-pink-700 hover:bg-pink-50 hover:border-pink-400 transition-all duration-300 ease-in-out hover:scale-105 hover:shadow-lg rounded-2xl px-8 py-4 font-semibold text-lg"
               >
                 <X className="h-5 w-5 mr-2" />
-                Cancelar
+                {t.cancel}
               </Button>
               <Button
                 onClick={handleSave}
@@ -792,12 +796,12 @@ export default function EditProfile() {
                 {loading ? (
                   <>
                     <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
-                    Guardando...
+                    {t.saving}
                   </>
                 ) : (
                   <>
                     <Save className="h-5 w-5 mr-2" />
-                    Guardar cambios
+                    {t.save}
                   </>
                 )}
               </Button>

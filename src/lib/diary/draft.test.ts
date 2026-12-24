@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { blankDraft, draftOf, isBlank, missingText, sheetToPhoto, strayPhotos, toLetterFields, type Draft } from "./draft"
-import { HANDWRITING } from "./letters"
+import { HANDWRITING, UNTITLED } from "./letters"
 
 const draft = (fields: Partial<Draft> = {}): Draft => ({ ...blankDraft("2026-07-20"), ...fields })
 const saved = {
@@ -63,6 +63,10 @@ describe("editar", () => {
       date: "2026-07-01",
       photos: ["ana/1.jpg"],
     })
+  })
+
+  it("si no tenía título, el campo aparece vacío", () => {
+    expect(draftOf({ ...saved, title: UNTITLED }).title).toBe("")
   })
 
   it("una carta a mano no muestra la marca interna y se puede guardar sin volver a dibujar", () => {

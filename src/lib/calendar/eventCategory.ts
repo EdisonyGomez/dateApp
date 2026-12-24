@@ -48,8 +48,6 @@ export type CategoryId =
 
 export interface EventCategory {
   id: CategoryId
-  /** etiqueta visible */
-  label: string
   /** color sólido — se guarda en `Plan.color`. Seguro para texto blanco. */
   color: string
   /** tinte claro para fondos suaves (light mode) */
@@ -65,18 +63,18 @@ export const DEFAULT_CATEGORY_ID: CategoryId = "couple"
 
 /** Orden canónico para pickers y leyendas. */
 export const CATEGORIES: EventCategory[] = [
-  { id: "couple",      label: "Couple",      color: "#f43f5e", soft: "#ffe4e6", icon: Heart,          emoji: "💗" },
-  { id: "personal",    label: "Personal",    color: "#0ea5e9", soft: "#e0f2fe", icon: Moon,           emoji: "🌙" },
-  { id: "work",        label: "Work",        color: "#6366f1", soft: "#e0e7ff", icon: Briefcase,      emoji: "💼" },
-  { id: "important",   label: "Important",   color: "#f97316", soft: "#ffedd5", icon: Zap,            emoji: "⚡" },
-  { id: "birthday",    label: "Birthday",    color: "#f59e0b", soft: "#fef3c7", icon: Cake,           emoji: "🎂" },
-  { id: "trip",        label: "Trip",        color: "#10b981", soft: "#d1fae5", icon: Plane,          emoji: "✈️" },
-  { id: "anniversary", label: "Anniversary", color: "#d946ef", soft: "#fae8ff", icon: HeartHandshake, emoji: "💞" },
-  { id: "study",       label: "Study",       color: "#7c3aed", soft: "#ede9fe", icon: GraduationCap,  emoji: "📚" },
-  { id: "health",      label: "Health",      color: "#0d9488", soft: "#ccfbf1", icon: HeartPulse,     emoji: "🩺" },
-  { id: "sports",      label: "Sports",      color: "#0891b2", soft: "#cffafe", icon: Waves,          emoji: "🏊" },
-  { id: "break",       label: "Break",       color: "#ca8a04", soft: "#fef9c3", icon: Palmtree,       emoji: "🌴" },
-  { id: "volunteer",   label: "Volunteer",   color: "#db2777", soft: "#fce7f3", icon: HandHeart,      emoji: "🤝" },
+  { id: "couple",      color: "#f43f5e", soft: "#ffe4e6", icon: Heart,          emoji: "💗" },
+  { id: "personal",    color: "#0ea5e9", soft: "#e0f2fe", icon: Moon,           emoji: "🌙" },
+  { id: "work",        color: "#6366f1", soft: "#e0e7ff", icon: Briefcase,      emoji: "💼" },
+  { id: "important",   color: "#f97316", soft: "#ffedd5", icon: Zap,            emoji: "⚡" },
+  { id: "birthday",    color: "#f59e0b", soft: "#fef3c7", icon: Cake,           emoji: "🎂" },
+  { id: "trip",        color: "#10b981", soft: "#d1fae5", icon: Plane,          emoji: "✈️" },
+  { id: "anniversary", color: "#d946ef", soft: "#fae8ff", icon: HeartHandshake, emoji: "💞" },
+  { id: "study",       color: "#7c3aed", soft: "#ede9fe", icon: GraduationCap,  emoji: "📚" },
+  { id: "health",      color: "#0d9488", soft: "#ccfbf1", icon: HeartPulse,     emoji: "🩺" },
+  { id: "sports",      color: "#0891b2", soft: "#cffafe", icon: Waves,          emoji: "🏊" },
+  { id: "break",       color: "#ca8a04", soft: "#fef9c3", icon: Palmtree,       emoji: "🌴" },
+  { id: "volunteer",   color: "#db2777", soft: "#fce7f3", icon: HandHeart,      emoji: "🤝" },
 ]
 
 export const CATEGORY_BY_ID: Record<CategoryId, EventCategory> = CATEGORIES.reduce(

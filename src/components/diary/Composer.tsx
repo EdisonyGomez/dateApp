@@ -5,6 +5,7 @@ import { useTheater } from "@/components/avatars/theater"
 import { HandwritingPad } from "@/components/HandwritingPad"
 import { PhotoCapture } from "@/components/PhotoCapture"
 import { useCouple } from "@/hooks/useCouple"
+import { useLanguage, useTexts } from "@/hooks/useLanguage"
 import { usePhotoUrls } from "@/hooks/usePhotoUrls"
 import { deskPlacement } from "@/lib/avatars/placement"
 import { missingText, sheetToPhoto, strayPhotos, toLetterFields } from "@/lib/diary/draft"
@@ -12,11 +13,14 @@ import type { Letter } from "@/lib/diary/letters"
 import { COMMON_MOODS, feelingOf, moodLabel, writableMoods } from "@/lib/diary/moods"
 import { pathTo } from "@/lib/diary/views"
 import { SupabaseService } from "@/lib/SupabaseService"
+import { UnreadablePhoto } from "@/lib/compressPhoto"
+import { HeartDrift } from "./HeartDrift"
 import { CameraIcon, CloseIcon, PhotoIcon } from "./icons"
 import { MoodFace } from "./MoodFace"
 import type { OpenDraft } from "./useDrafts"
 import { useSky } from "./useSky"
 import { SETTLE_MS, viewNow } from "./useStaging"
+import { composerTexts } from "./texts"
 
 interface Props {
   /** la carta que se cambia; null = una nueva */
@@ -31,6 +35,8 @@ export function Composer({ letter, open, today, onSave, onOverScene }: Props) {
   const { draft, started, change, discard } = open
   const { troupe, status } = useTheater()
   const { me } = useCouple()
+  const t = useTexts(composerTexts)
+  const language = useLanguage()
   const sheet = useRef<HTMLFormElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const text = useRef<HTMLTextAreaElement>(null)
@@ -73,7 +79,7 @@ export function Composer({ letter, open, today, onSave, onOverScene }: Props) {
     const feeling = feelingOf(mood)
     troupe.act("me", feeling)
     troupe.act("partner", ["triste", "cansado", "estresado", "asustado", "enfermo"].includes(feeling) ? "triste" : "enamorado")
-    troupe.say("me", moodLabel(mood), 1.6)
+    troupe.say("me", moodLabel(mood, language), 1.6)
   }
 
   /* ───────── fotos ───────── */
@@ -84,7 +90,7 @@ export function Composer({ letter, open, today, onSave, onOverScene }: Props) {
     const errors: unknown[] = []
     // de una en una: descomprimir varias fotos de cámara a la vez agota la memoria del teléfono
     for (const [i, file] of files.entries()) {
-      setUploading(files.length > 1 ? `Subiendo ${i + 1} de ${files.length}…` : "Subiendo la foto…")
+      setUploading(files.length > 1 ? t.uploadingMany(i + 1, files.length) : t.uploadingOne)
       try {
         const path = await SupabaseService.uploadPhoto(file, me.id)
         change(({ photos }) => ({ photos: [...photos, path] }))
@@ -95,8 +101,8 @@ export function Composer({ letter, open, today, onSave, onOverScene }: Props) {
     setUploading("")
     if (errors.length === 0) return
     console.error("No se subieron todas las fotos:", errors)
-    toast.error(errors.length === 1 ? "Una foto no se pudo subir" : `${errors.length} fotos no se pudieron subir`, {
-      description: errors[0] instanceof Error ? errors[0].message : "Revisa tu conexión e inténtalo de nuevo.",
+    toast.error(t.uploadFailed(errors.length), {
+      description: errors[0] instanceof UnreadablePhoto ? t.unreadablePhoto(errors[0].fileName) : t.checkConnection,
     })
   }
 
@@ -129,13 +135,14 @@ export function Composer({ letter, open, today, onSave, onOverScene }: Props) {
       await onSave(toLetterFields(draft))
     } catch (error) {
       console.error("No se pudo guardar la carta:", error)
-      toast.error("No se pudo guardar", { description: "Lo que escribiste sigue aquí. Revisa tu conexión y vuelve a intentar." })
+      toast.error(t.saveFailed, { description: t.saveFailedHint })
       setSaving(false)
     }
   }
 
   return (
     <div className="composer">
+      <HeartDrift where="page" />
       <form
         ref={sheet}
         className="composer-sheet"
@@ -145,11 +152,11 @@ export function Composer({ letter, open, today, onSave, onOverScene }: Props) {
         onFocus={({ target }) => troupe.watch(target.matches("[type=radio]") ? null : target)}
       >
         <h1 ref={heading} id="composer-title" tabIndex={-1}>
-          {letter ? "Cambiar la carta" : "Una carta para hoy"}
+          {letter ? t.editing : t.writing}
         </h1>
 
         <fieldset>
-          <legend className="diary-label">¿Cómo te sientes?</legend>
+          <legend className="diary-label">{t.feeling}</legend>
           <div className="mood-grid" data-all={allMoods || undefined}>
             {moods.map((mood) => (
               <label key={mood} className="mood-option">
@@ -159,13 +166,13 @@ export function Composer({ letter, open, today, onSave, onOverScene }: Props) {
             ))}
           </div>
           <button type="button" className="diary-link" aria-expanded={allMoods} onClick={() => setAllMoods(!allMoods)}>
-            {allMoods ? "Ver solo los más usados" : "Ver todos los ánimos"}
+            {allMoods ? t.fewerMoods : t.allMoods}
           </button>
         </fieldset>
 
         <div>
           <label className="diary-label" htmlFor="letter-title">
-            Título
+            {t.title}
           </label>
           <input
             id="letter-title"
@@ -180,14 +187,14 @@ export function Composer({ letter, open, today, onSave, onOverScene }: Props) {
         <div>
           <div className="composer-mode">
             <label className="diary-label" htmlFor={draft.mode === "texto" ? "letter-text" : undefined}>
-              Cuéntalo como quieras
+              {t.tell}
             </label>
-            <div className="diary-switch" role="group" aria-label="Forma de escribir">
+            <div className="diary-switch" role="group" aria-label={t.mode}>
               <button type="button" aria-pressed={draft.mode === "texto"} onClick={() => change({ mode: "texto" })}>
-                Con teclado
+                {t.keyboard}
               </button>
               <button type="button" aria-pressed={draft.mode === "mano"} onClick={() => change({ mode: "mano" })}>
-                A mano
+                {t.byHand}
               </button>
             </div>
           </div>
@@ -211,8 +218,8 @@ export function Composer({ letter, open, today, onSave, onOverScene }: Props) {
           {isMissing && (
             <p ref={problem} id="letter-problem" className="diary-error" role="alert">
               {draft.mode === "texto"
-                ? "Escribe al menos una frase para guardar la carta."
-                : "Dibuja o escribe algo en la hoja para guardarla."}
+                ? t.missingText
+                : t.missingDrawing}
             </p>
           )}
         </div>
@@ -222,11 +229,11 @@ export function Composer({ letter, open, today, onSave, onOverScene }: Props) {
             <label className="diary-quiet" aria-disabled={!!uploading || undefined}>
               <input type="file" accept="image/*" multiple disabled={!!uploading} onChange={(event) => void addPhotos(event)} />
               <PhotoIcon />
-              {uploading || "Agregar fotos"}
+              {uploading || t.addPhotos}
             </label>
             <button type="button" className="diary-quiet" disabled={!!uploading} onClick={() => setCamera(true)}>
               <CameraIcon />
-              Tomar foto
+              {t.takePhoto}
             </button>
           </div>
           <p className="sr-only" role="status">
@@ -238,7 +245,7 @@ export function Composer({ letter, open, today, onSave, onOverScene }: Props) {
         <div className="diary-pair">
           <div>
             <label className="diary-label" htmlFor="letter-day">
-              Día
+              {t.day}
             </label>
             <input
               id="letter-day"
@@ -250,25 +257,25 @@ export function Composer({ letter, open, today, onSave, onOverScene }: Props) {
           </div>
           <label className="composer-private">
             <input type="checkbox" checked={draft.isPrivate} onChange={(event) => change({ isPrivate: event.target.checked })} />
-            Solo para mí
+            {t.onlyMe}
           </label>
         </div>
 
         <div className="diary-actions">
           <button type="submit" className="diary-main" disabled={!!uploading} aria-busy={saving}>
-            {saving ? "Guardando…" : letter ? "Guardar cambios" : "Guardar carta"}
+            {saving ? t.saving : letter ? t.saveChanges : t.saveLetter}
           </button>
           <Link className="diary-quiet" to={pathTo("diary")}>
-            Volver al diario
+            {t.back}
           </Link>
           {started && (
             <button type="button" className="diary-link" disabled={!!uploading || saving} onClick={startOver}>
-              {letter ? "Deshacer mis cambios" : "Empezar de cero"}
+              {letter ? t.undoChanges : t.startOver}
             </button>
           )}
         </div>
         {!letter && started && (
-          <p className="composer-note">Si vuelves sin guardar, el borrador te espera mientras la app siga abierta.</p>
+          <p className="composer-note">{t.draftNote}</p>
         )}
       </form>
 
@@ -291,19 +298,20 @@ function HandwrittenSheet({ onDraw, onLeave }: { onDraw(drawing: string): void; 
 }
 
 function AttachedPhotos({ photos, onRemove }: { photos: string[]; onRemove(photo: string): void }) {
+  const t = useTexts(composerTexts)
   const urls = usePhotoUrls(photos)
   if (photos.length === 0) return null
   return (
     <ul className="composer-attached">
       {photos.map((photo, i) => {
-        const name = photo.startsWith("data:") ? "Hoja escrita a mano" : `Foto ${i + 1}`
+        const name = photo.startsWith("data:") ? t.handwritten : t.photo(i + 1)
         return (
           <li key={photo.slice(-80) + i}>
             {urls[i] && <img src={urls[i]} alt={name} />}
             <button
               type="button"
               className="diary-round"
-              aria-label={`Quitar ${name.toLowerCase()}`}
+              aria-label={t.remove(name)}
               onClick={() => onRemove(photo)}
             >
               <CloseIcon />

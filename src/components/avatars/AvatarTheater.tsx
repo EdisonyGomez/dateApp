@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { useCouple } from "@/hooks/useCouple"
+import { useLanguage } from "@/hooks/useLanguage"
 import type { Theater } from "@/lib/avatars/engine"
 import { silentTroupe } from "@/lib/avatars/troupe"
 import { useDeviceTier } from "@/lib/useDeviceTier"
@@ -10,6 +11,7 @@ import "./avatars.css"
 export function AvatarTheater({ children }: { children: ReactNode }) {
   const tier = useDeviceTier()
   const { me, partner, loading } = useCouple()
+  const language = useLanguage()
   const layer = useRef<HTMLDivElement>(null)
   const [theater, setTheater] = useState<Theater | null>(null)
   const [available, setAvailable] = useState(true)
@@ -51,7 +53,8 @@ export function AvatarTheater({ children }: { children: ReactNode }) {
       })
   }
   const wearSaved = useCallback(() => saved.current(), [])
-  useEffect(wearSaved, [wearSaved, theater, loading, me, partner])
+  // el idioma también: los botones para tocarlos dicen a quién se saluda
+  useEffect(wearSaved, [wearSaved, theater, loading, me, partner, language])
 
   const state = useMemo(
     (): TheaterState => ({

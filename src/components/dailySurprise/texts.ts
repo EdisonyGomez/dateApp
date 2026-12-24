@@ -1,0 +1,58 @@
+/** Los textos de la sorpresa del día. Su contenido viene de la base, ya en los dos idiomas. */
+
+import { defineTexts } from "@/lib/i18n"
+
+export const surpriseTexts = defineTexts({
+  es: {
+    title: "Sorpresa del día",
+    description: "Un mensaje, un chiste o un juego distinto cada día",
+    empty: "Todavía no hay sorpresas cargadas.",
+    emptyHint: "¡Vuelve pronto!",
+    loadFailed: "No pudimos cargar la sorpresa.",
+    retry: "Reintentar",
+    saveFailed: "No se pudo guardar tu resultado",
+    partner: "Tu pareja",
+    partnerCompleted: "ya la completó",
+    partnerSaw: "ya la vio",
+    partnerHasNot: "todavía no la ha visto",
+
+    practicing: "¿Qué idioma estás practicando?",
+    howToSayInEnglish: "¿Cómo se dice en inglés?",
+    howToSayInSpanish: "¿Cómo se dice en español?",
+    reveal: "Revelar",
+    punchline: "Ver el remate",
+    hint: "Pista",
+    answer: "Ver respuesta",
+    yourAnswer: "Tu respuesta…",
+    check: "Comprobar",
+    giveUp: "Rendirme",
+    correct: "¡Correcto! 🎉",
+    almost: "¡Casi! La respuesta era la verde.",
+  },
+  en: {
+    title: "Today’s surprise",
+    description: "A message, a joke or a game, different every day",
+    empty: "There are no surprises yet.",
+    emptyHint: "Come back soon!",
+    loadFailed: "We couldn’t load the surprise.",
+    retry: "Try again",
+    saveFailed: "Your result couldn’t be saved",
+    partner: "Your partner",
+    partnerCompleted: "has completed it",
+    partnerSaw: "has seen it",
+    partnerHasNot: "hasn’t seen it yet",
+
+    practicing: "Which language are you practicing?",
+    howToSayInEnglish: "How do you say it in English?",
+    howToSayInSpanish: "How do you say it in Spanish?",
+    reveal: "Reveal",
+    punchline: "See the punchline",
+    hint: "Hint",
+    answer: "See the answer",
+    yourAnswer: "Your answer…",
+    check: "Check",
+    giveUp: "Give up",
+    correct: "Correct! 🎉",
+    almost: "Almost! The green one was the answer.",
+  },
+})
