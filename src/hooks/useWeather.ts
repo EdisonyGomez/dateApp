@@ -10,15 +10,12 @@
 import { useEffect, useState } from "react"
 import { useTexts } from "@/hooks/useLanguage"
 import { weatherNames } from "@/lib/calendar/texts"
-import { WEATHER, codeToWeather, fallbackWeather, type WeatherKey } from "@/lib/calendar/weather"
+import { codeToWeather, fallbackWeather, type WeatherKey } from "@/lib/calendar/weather"
 
 export interface Weather {
   key: WeatherKey
   tempC: number | null
   label: string
-  icon: string
-  bg: string
-  fg: string
   loading: boolean
 }
 
@@ -104,5 +101,5 @@ export function useWeather(): Weather {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  return { key, tempC, loading, label: useTexts(weatherNames)[key], ...WEATHER[key] }
+  return { key, tempC, loading, label: useTexts(weatherNames)[key] }
 }

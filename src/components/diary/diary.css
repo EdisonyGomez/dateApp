@@ -216,6 +216,11 @@
   &[aria-invalid] {
     border-color: var(--cherry-dark);
   }
+  /* el iPhone centra la fecha y, vacía, encoge la casilla */
+  &::-webkit-date-and-time-value {
+    min-height: 1.5em;
+    text-align: left;
+  }
 }
 .diary-error {
   margin-top: 6px;
@@ -527,7 +532,8 @@
     bottom: calc(100% - 8px);
     left: 50%;
     height: 400px;
-    border-left: 1.5px solid color-mix(in srgb, var(--on-sky) 45%, transparent);
+    border-left: 1.5px solid var(--on-sky);
+    opacity: 0.45;
   }
 }
 .paper-scene[data-unfold] {
@@ -1534,7 +1540,7 @@ body:has(.diary-app) [data-sonner-toast][data-styled="true"] {
   }
   .studio-platform {
     top: calc(var(--bar) + 20px);
-    height: calc(100vh - var(--bar) - 40px);
+    height: calc(100svh - var(--bar) - 40px);
     min-height: 420px;
     max-height: 680px;
     overflow: visible;

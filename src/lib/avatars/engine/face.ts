@@ -92,6 +92,17 @@ class Brush {
     path()
     this.ctx.stroke()
   }
+  /** Rectángulo de esquinas redondas desde su esquina de arriba a la izquierda. */
+  block(x: number, y: number, width: number, height: number, radius: number) {
+    const [left, top, right, bottom] = [this.x(x), this.y(y), this.x(x + width), this.y(y - height)]
+    const r = this.size(radius)
+    this.ctx.moveTo(left + r, top)
+    this.ctx.arcTo(right, top, right, bottom, r)
+    this.ctx.arcTo(right, bottom, left, bottom, r)
+    this.ctx.arcTo(left, bottom, left, top, r)
+    this.ctx.arcTo(left, top, right, top, r)
+    this.ctx.closePath()
+  }
   fill(color: string | CanvasGradient, path: () => void) {
     this.ctx.fillStyle = color
     this.ctx.beginPath()
@@ -156,7 +167,7 @@ function facialHair(b: Brush, { extra, skin }: Look, color: string) {
     })
     b.ctx.globalAlpha = 1
   }
-  if (extra === "candado") b.fill(color, () => b.ctx.roundRect(b.x(-0.14), b.y(-0.215), b.size(0.28), b.size(0.25), b.size(0.1)))
+  if (extra === "candado") b.fill(color, () => b.block(-0.14, -0.215, 0.28, 0.25, 0.1))
   // alrededor de la boca queda la piel a la vista
   if (extra === "barba" || extra === "candado") b.fill(SKINS[skin][0], () => b.oval(0, -0.285, 0.085, 0.058))
 }

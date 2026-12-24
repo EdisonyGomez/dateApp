@@ -91,5 +91,10 @@
     "typescript-eslint": "^8.0.1",
     "vite": "^5.4.1",
     "vitest": "^2.1.9"
-  }
+  },
+  "browserslist": [
+    "defaults",
+    "iOS >= 15.4",
+    "Safari >= 15.4"
+  ]
 }

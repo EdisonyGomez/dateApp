@@ -41,7 +41,7 @@ export function DiaryFrame({ view, light, overScene, search, children }: Props) 
   const { troupe, status } = useTheater()
   const isStill = useSetting(motionSetting) === "off"
   useEffect(() => {
-    if (!["diary", "write", "avatar"].includes(view)) troupe.leave()
+    if (!["diary", "write", "avatar", "calendar"].includes(view)) troupe.leave()
   }, [troupe, view])
   // al escribir y en el taller la pantalla es solo para eso
   const focused = view === "write" || view === "avatar"

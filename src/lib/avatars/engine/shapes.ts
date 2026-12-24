@@ -5,7 +5,24 @@
  */
 
 import type { Look } from "../look"
-import { ball, box, capsule, clamp, cone, egg, mix, smax, smin, smooth, torus, type Point, type Solid } from "./sdf"
+import { FIGURES, type FigureName } from "./figures"
+import {
+  ball,
+  box,
+  capsule,
+  clamp,
+  cone,
+  egg,
+  heart2,
+  mix,
+  sector,
+  smax,
+  smin,
+  smooth,
+  torus,
+  type Point,
+  type Solid,
+} from "./sdf"
 
 const { abs, sin, cos, atan2, hypot, min, max, sign, sqrt, PI } = Math
 
@@ -17,12 +34,6 @@ export interface Recipe {
   cell: number
 }
 const recipe = (solid: Solid, min: Point, max: Point, cell = 0.04): Recipe => ({ solid, min, max, cell })
-
-/** repite algo `n` veces alrededor de un círculo */
-const sector = (angle: number, n: number, offset = 0) => {
-  const step = (PI * 2) / n
-  return ((((angle + offset + step / 2) % step) + step) % step) - step / 2
-}
 
 /* ───────── cabeza ───────── */
 
@@ -524,15 +535,6 @@ const sole = (): Recipe =>
 
 /* ───────── accesorios ───────── */
 
-/** corazón plano de lado ~1 */
-const heart2 = (x: number, y: number) => {
-  x = abs(x)
-  y += 0.55
-  if (x + y > 1) return hypot(x - 0.25, y - 0.75) - 0.3535
-  const k = max(x + y, 0) / 2
-  return sqrt(min(x * x + (y - 1) ** 2, (x - k) ** 2 + (y - k) ** 2)) * sign(x - y)
-}
-
 /** mitad de la distancia entre los ojos: las gafas y la cara la comparten */
 export const EYE = { x: 0.225, y: -0.075 }
 
@@ -668,6 +670,7 @@ export const SHAPES = {
   heart,
   star,
   handheld: (kind: keyof typeof HANDHELDS) => HANDHELDS[kind],
+  figure: (name: FigureName, piece: number): Recipe => FIGURES[name][piece],
 }
 export type ShapeName = keyof typeof SHAPES
 /** nombre de la pieza y sus opciones, ej. ["hair", "afro", "redonda", false] */

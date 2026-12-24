@@ -1,147 +1,76 @@
-import type React from "react"
-import { useState } from "react"
-import { motion } from "framer-motion"
-import {
-  CalendarDays,
-  Clock,
-  Bell,
-  MapPin,
-  Users,
-  User,
-  ListTodo,
-  CalendarHeart,
-  Save,
-} from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
-import { Switch } from "@/components/ui/switch"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { toast } from "sonner"
-import { cn } from "@/lib/utils"
-import { todayKey, toDateKey } from "@/lib/date"
-import { configToRRule, defaultRecurrence, rruleToConfig } from "@/lib/calendar/recurrence"
-import { RecurrenceField } from "./RecurrenceField"
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react"
+import { useTexts } from "@/hooks/useLanguage"
 import type { NewPlanInput, Plan } from "@/hooks/useSharedPlans"
 import { CATEGORIES, categoryOf, DEFAULT_CATEGORY_ID } from "@/lib/calendar/eventCategory"
-import { useTexts } from "@/hooks/useLanguage"
+import { configToRRule, defaultRecurrence, rruleToConfig } from "@/lib/calendar/recurrence"
 import { categoryNames } from "@/lib/calendar/texts"
+import { toDateKey, todayKey } from "@/lib/date"
+import { CategoryFigure } from "./CategoryFigure"
+import { RecurrenceField } from "./RecurrenceField"
 import { calendarTexts } from "./texts"
 
-interface PlanFormProps {
-  onSubmit: (input: NewPlanInput) => Promise<boolean>
-  onCancel: () => void
-  /** si viene, el formulario está en modo edición */
-  initial?: Plan | null
-  /** valores por defecto al crear (p. ej. al tocar un slot de hora) */
-  prefill?: { date?: string; time?: string } | null
+interface Props {
+  onSubmit(input: NewPlanInput): Promise<boolean>
+  onCancel(): void
+  /** si viene, se está editando */
+  initial: Plan | null
+  /** el día y la hora que se tocaron en el calendario */
+  prefill: { date?: string; time?: string } | null
 }
 
 /** minutos antes; null = sin recordatorio */
 const REMINDERS = [null, 0, 10, 30, 60, 1440]
 const reminderValue = (minutes: number | null) => (minutes === null ? "none" : String(minutes))
 
-/** Control segmentado tipo pill (Evento/Tarea, Individual/Juntos). */
-function Segmented<T extends string>({
-  options,
-  value,
-  onChange,
-}: {
-  options: { value: T; label: string; icon?: React.ReactNode }[]
-  value: T
-  onChange: (v: T) => void
-}) {
-  return (
-    <div className="grid grid-flow-col rounded-2xl bg-pink-100/60 p-1">
-      {options.map((o) => {
-        const active = o.value === value
-        return (
-          <button
-            key={o.value}
-            type="button"
-            onClick={() => onChange(o.value)}
-            className="relative flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold transition-colors"
-          >
-            {active && (
-              <motion.span
-                layoutId="segmented-active"
-                className="absolute inset-0 rounded-xl bg-white shadow-sm"
-                transition={{ type: "spring", stiffness: 400, damping: 30 }}
-              />
-            )}
-            <span className={cn("relative z-10 flex items-center gap-1.5", active ? "text-rose-600" : "text-gray-500")}>
-              {o.icon}
-              {o.label}
-            </span>
-          </button>
-        )
-      })}
-    </div>
-  )
-}
+const fieldsOf = (plan: Plan | null, prefill: Props["prefill"]) => ({
+  title: plan?.title ?? "",
+  description: plan?.description ?? "",
+  date: toDateKey(plan?.date) || prefill?.date || todayKey(),
+  end_date: toDateKey(plan?.end_date),
+  time: plan?.time ?? prefill?.time ?? "",
+  end_time: plan?.end_time ?? "",
+  location: plan?.location ?? "",
+  is_task: plan?.is_task ?? false,
+  all_day: plan?.all_day ?? false,
+  // al crear avisa a la hora del evento; quien lo escribe elige otra cosa si quiere
+  reminder: plan ? reminderValue(plan.reminder_minutes) : "0",
+  category: plan?.category ?? DEFAULT_CATEGORY_ID,
+  plan_type: plan?.plan_type ?? ("individual" as Plan["plan_type"]),
+})
 
-export const PlanForm: React.FC<PlanFormProps> = ({ onSubmit, onCancel, initial, prefill }) => {
+export function PlanForm({ onSubmit, onCancel, initial, prefill }: Props) {
   const t = useTexts(calendarTexts)
   const categories = useTexts(categoryNames)
-  const [form, setForm] = useState(() =>
-    initial
-      ? {
-          title: initial.title,
-          description: initial.description ?? "",
-          date: toDateKey(initial.date) || todayKey(),
-          end_date: initial.end_date ? toDateKey(initial.end_date) : "",
-          time: initial.time ?? "",
-          end_time: initial.end_time ?? "",
-          location: initial.location ?? "",
-          is_task: initial.is_task,
-          all_day: initial.all_day,
-          reminder: reminderValue(initial.reminder_minutes),
-          category: initial.category,
-          plan_type: initial.plan_type,
-        }
-      : {
-          title: "",
-          description: "",
-          date: prefill?.date || todayKey(),
-          end_date: "",
-          time: prefill?.time || "",
-          end_time: "",
-          location: "",
-          is_task: false,
-          all_day: false,
-          reminder: "0", // recordatorio ON por defecto; el usuario elige cuándo
-          category: DEFAULT_CATEGORY_ID,
-          plan_type: "individual" as "individual" | "together",
-        },
-  )
-  const [recur, setRecur] = useState(() =>
-    initial ? rruleToConfig(initial.rrule) : defaultRecurrence(),
-  )
+  const [form, setForm] = useState(() => fieldsOf(initial, prefill))
+  const [recur, setRecur] = useState(() => (initial ? rruleToConfig(initial.rrule) : defaultRecurrence()))
   const [saving, setSaving] = useState(false)
-  const isEditing = !!initial
+  const [error, setError] = useState<"title" | "end" | null>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const title = useRef<HTMLInputElement>(null)
+  const end = useRef<HTMLInputElement>(null)
 
-  const set = (patch: Partial<typeof form>) => setForm((p) => ({ ...p, ...patch }))
+  useEffect(() => heading.current!.focus({ preventScroll: true }), [])
+
+  const set = (change: Partial<typeof form>) => {
+    setForm((before) => ({ ...before, ...change }))
+    setError(null)
+  }
   const repeating = recur.preset !== "none"
 
-  const handleSubmit = async () => {
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
     if (!form.title.trim() || !form.date) {
-      toast.error(t.missing)
-      return
+      setError("title")
+      return title.current!.focus()
     }
-    if (!repeating && form.end_date && toDateKey(form.end_date) < toDateKey(form.date)) {
-      toast.error(t.endBeforeStart)
-      return
+    if (!repeating && form.end_date && form.end_date < form.date) {
+      setError("end")
+      return end.current!.focus()
     }
-
     const time = form.all_day ? null : form.time || null
-    const cat = categoryOf(form.category)
-    const input: NewPlanInput = {
+    const category = categoryOf(form.category)
+    setSaving(true)
+    await onSubmit({
       title: form.title.trim(),
       description: form.description.trim(),
       date: form.date,
@@ -153,237 +82,164 @@ export const PlanForm: React.FC<PlanFormProps> = ({ onSubmit, onCancel, initial,
       is_task: form.is_task,
       reminder_minutes: form.reminder === "none" ? null : Number(form.reminder),
       rrule: configToRRule(recur, form.date, time),
-      color: cat.color,
-      category: cat.id,
+      color: category.color,
+      category: category.id,
       plan_type: form.plan_type,
-    }
-
-    setSaving(true)
-    const ok = await onSubmit(input)
+    })
     setSaving(false)
-    if (!ok) return
   }
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25 }}
-      className="space-y-5"
-    >
-      <div className="flex items-center justify-between">
-        <h3 className="font-quick flex items-center gap-2 text-2xl font-bold text-gray-800">
-          <CalendarHeart className="h-7 w-7 text-rose-500" />
-          {isEditing
-            ? form.is_task
-              ? t.editTask
-              : t.editPlan
-            : form.is_task
-              ? t.newTask
-              : t.newPlan}
-        </h3>
-        <Button
-          variant="ghost"
-          onClick={onCancel}
-          className="rounded-xl text-gray-500 hover:bg-pink-50"
-        >
-          {t.cancel}
-        </Button>
+    <form className="cal-form" noValidate onSubmit={(event) => void submit(event)}>
+      <h1 ref={heading} tabIndex={-1}>
+        {initial ? (form.is_task ? t.editTask : t.editPlan) : form.is_task ? t.newTask : t.newPlan}
+      </h1>
+
+      <div className="diary-switch cal-fill" role="group" aria-label={`${t.event} / ${t.task}`}>
+        <button type="button" aria-pressed={!form.is_task} onClick={() => set({ is_task: false })}>
+          {t.event}
+        </button>
+        <button type="button" aria-pressed={form.is_task} onClick={() => set({ is_task: true })}>
+          {t.task}
+        </button>
       </div>
 
-      {/* Event / Task */}
-      <Segmented
-        value={form.is_task ? "task" : "event"}
-        onChange={(v) => set({ is_task: v === "task" })}
-        options={[
-          { value: "event", label: t.event, icon: <CalendarDays className="h-4 w-4" /> },
-          { value: "task", label: t.task, icon: <ListTodo className="h-4 w-4" /> },
-        ]}
-      />
+      <div>
+        <Field label={t.titleLabel}>
+          <input
+            ref={title}
+            className="diary-field"
+            value={form.title}
+            placeholder={form.is_task ? t.taskTitle : t.planTitle}
+            aria-invalid={error === "title" || undefined}
+            aria-describedby={error === "title" ? "title-error" : undefined}
+            onChange={({ target }) => set({ title: target.value })}
+          />
+        </Field>
+        {error === "title" && (
+          <p id="title-error" className="diary-error" role="alert">
+            {t.missing}
+          </p>
+        )}
+      </div>
 
-      <div className="space-y-5 rounded-3xl border border-pink-100 bg-white/60 p-4 shadow-sm backdrop-blur-sm sm:p-5">
-        {/* Título */}
-        <Input
-          value={form.title}
-          onChange={(e) => set({ title: e.target.value })}
-          placeholder={form.is_task ? t.taskTitle : t.planTitle}
-          className="rounded-xl border-pink-200 text-lg font-medium placeholder:font-normal focus-visible:ring-rose-400"
-        />
-
-        {/* All day */}
-        <div className="flex items-center justify-between rounded-xl bg-pink-50/70 px-4 py-2.5">
-          <span className="flex items-center gap-2 text-sm font-medium text-gray-600">
-            <Clock className="h-4 w-4 text-rose-400" />
-            {t.allDay}
-          </span>
-          <Switch checked={form.all_day} onCheckedChange={(v) => set({ all_day: v })} />
+      <fieldset>
+        <legend className="diary-label">{t.category}</legend>
+        <div className="cal-categories">
+          {CATEGORIES.map(({ id, color }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={form.category === id}
+              style={{ "--c": color } as CSSProperties}
+              onClick={() => set({ category: id })}
+            >
+              <CategoryFigure category={id} />
+              {categories[id]}
+            </button>
+          ))}
         </div>
+      </fieldset>
 
-        {/* Dates / times */}
-        <div className="grid grid-cols-2 gap-3">
-          <Field label={t.start}>
-            <Input
+      <label className="cal-toggle">
+        {t.allDay}
+        <input type="checkbox" role="switch" checked={form.all_day} onChange={({ target }) => set({ all_day: target.checked })} />
+      </label>
+
+      <div className="cal-pairs">
+        <Field label={t.start}>
+          <input className="diary-field" type="date" required value={form.date} onChange={({ target }) => set({ date: target.value })} />
+        </Field>
+        {!form.all_day && (
+          <Field label={t.time}>
+            <input className="diary-field" type="time" value={form.time} onChange={({ target }) => set({ time: target.value })} />
+          </Field>
+        )}
+        {!repeating && (
+          <Field label={t.end}>
+            <input
+              ref={end}
+              className="diary-field"
               type="date"
-              value={form.date}
-              onChange={(e) => set({ date: e.target.value })}
-              className="rounded-xl border-pink-200"
+              min={form.date}
+              value={form.end_date}
+              aria-invalid={error === "end" || undefined}
+              aria-describedby={error === "end" ? "end-error" : undefined}
+              onChange={({ target }) => set({ end_date: target.value })}
             />
           </Field>
-          {!form.all_day && (
-            <Field label={t.time}>
-              <Input
-                type="time"
-                value={form.time}
-                onChange={(e) => set({ time: e.target.value })}
-                className="rounded-xl border-pink-200"
-              />
-            </Field>
-          )}
-          {!repeating && (
-            <Field label={t.end}>
-              <Input
-                type="date"
-                value={form.end_date}
-                min={form.date}
-                onChange={(e) => set({ end_date: e.target.value })}
-                className="rounded-xl border-pink-200"
-              />
-            </Field>
-          )}
-          {!form.all_day && (
-            <Field label={t.endTime}>
-              <Input
-                type="time"
-                value={form.end_time}
-                onChange={(e) => set({ end_time: e.target.value })}
-                className="rounded-xl border-pink-200"
-              />
-            </Field>
-          )}
+        )}
+        {!form.all_day && (
+          <Field label={t.endTime}>
+            <input className="diary-field" type="time" value={form.end_time} onChange={({ target }) => set({ end_time: target.value })} />
+          </Field>
+        )}
+      </div>
+      {error === "end" && (
+        <p id="end-error" className="diary-error" role="alert">
+          {t.endBeforeStart}
+        </p>
+      )}
+
+      <RecurrenceField startKey={form.date} value={recur} onChange={setRecur} />
+
+      <Field label={t.reminderLabel}>
+        <select className="diary-field" value={form.reminder} onChange={({ target }) => set({ reminder: target.value })}>
+          {REMINDERS.map((minutes) => (
+            <option key={reminderValue(minutes)} value={reminderValue(minutes)}>
+              {t.reminder(minutes)}
+            </option>
+          ))}
+        </select>
+      </Field>
+
+      <Field label={t.location}>
+        <input
+          className="diary-field"
+          value={form.location}
+          placeholder={t.locationExample}
+          onChange={({ target }) => set({ location: target.value })}
+        />
+      </Field>
+      <Field label={t.description}>
+        <textarea
+          className="diary-field"
+          rows={3}
+          value={form.description}
+          placeholder={t.descriptionHint}
+          onChange={({ target }) => set({ description: target.value })}
+        />
+      </Field>
+
+      <div>
+        <span className="diary-label" id="plan-who">
+          {t.who}
+        </span>
+        <div className="diary-switch cal-fill" role="group" aria-labelledby="plan-who">
+          <button type="button" aria-pressed={form.plan_type === "individual"} onClick={() => set({ plan_type: "individual" })}>
+            {t.justMe}
+          </button>
+          <button type="button" aria-pressed={form.plan_type === "together"} onClick={() => set({ plan_type: "together" })}>
+            {t.together}
+          </button>
         </div>
-
-        {/* Recurrencia */}
-        <RecurrenceField startKey={form.date} value={recur} onChange={setRecur} />
-
-        {/* Recordatorio */}
-        <Field
-          label={
-            <span className="flex items-center gap-1.5">
-              <Bell className="h-4 w-4 text-amber-500" />
-              {t.reminderLabel}
-            </span>
-          }
-        >
-          <Select value={form.reminder} onValueChange={(v) => set({ reminder: v })}>
-            <SelectTrigger className="rounded-xl border-pink-200 bg-white/70">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {REMINDERS.map((minutes) => (
-                <SelectItem key={reminderValue(minutes)} value={reminderValue(minutes)}>
-                  {t.reminder(minutes)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
-
-        {/* Categoría */}
-        <Field label={t.category}>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {CATEGORIES.map((c) => {
-              const Icon = c.icon
-              const active = form.category === c.id
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => set({ category: c.id })}
-                  aria-pressed={active}
-                  className={cn(
-                    "flex items-center gap-1.5 rounded-xl border px-2 py-2 text-xs font-semibold transition min-[400px]:gap-2 min-[400px]:px-3 min-[400px]:text-sm",
-                    active
-                      ? "shadow-sm"
-                      : "border-pink-100 bg-white/60 text-gray-500 hover:border-pink-200 hover:bg-pink-50/60",
-                  )}
-                  style={
-                    active
-                      ? { borderColor: c.color, backgroundColor: c.soft, color: c.color }
-                      : undefined
-                  }
-                >
-                  <span
-                    className="grid h-6 w-6 shrink-0 place-items-center rounded-lg"
-                    style={{ backgroundColor: active ? c.color : `${c.color}22`, color: active ? "#fff" : c.color }}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                  </span>
-                  <span className="truncate">{categories[c.id]}</span>
-                </button>
-              )
-            })}
-          </div>
-        </Field>
-
-        {/* Ubicación */}
-        <Field
-          label={
-            <span className="flex items-center gap-1.5">
-              <MapPin className="h-4 w-4 text-rose-400" />
-              {t.location}
-            </span>
-          }
-        >
-          <Input
-            value={form.location}
-            onChange={(e) => set({ location: e.target.value })}
-            placeholder={t.locationExample}
-            className="rounded-xl border-pink-200"
-          />
-        </Field>
-
-        {/* Description */}
-        <Field label={t.description}>
-          <Textarea
-            value={form.description}
-            onChange={(e) => set({ description: e.target.value })}
-            placeholder={t.descriptionHint}
-            className="min-h-[70px] rounded-xl border-pink-200"
-          />
-        </Field>
-
-        {/* Who */}
-        <Field label={t.who}>
-          <Segmented
-            value={form.plan_type}
-            onChange={(v) => set({ plan_type: v })}
-            options={[
-              { value: "individual", label: t.justMe, icon: <User className="h-4 w-4" /> },
-              { value: "together", label: t.together, icon: <Users className="h-4 w-4" /> },
-            ]}
-          />
-        </Field>
       </div>
 
-      <Button
-        onClick={handleSubmit}
-        disabled={saving}
-        className="font-quick w-full rounded-2xl bg-gradient-to-r from-rose-500 to-pink-500 py-6 text-base font-semibold shadow-lg transition-all hover:from-rose-600 hover:to-pink-600 hover:shadow-xl active:scale-[0.99]"
-      >
-        <Save className="mr-2 h-5 w-5" />
-        {saving ? t.saving : isEditing ? t.saveChanges : form.is_task ? t.saveTask : t.savePlan}
-      </Button>
-    </motion.div>
+      <div className="diary-actions">
+        <button type="submit" className="diary-main" disabled={saving}>
+          {saving ? t.saving : initial ? t.saveChanges : form.is_task ? t.saveTask : t.savePlan}
+        </button>
+        <button type="button" className="diary-quiet" onClick={onCancel}>
+          {t.cancel}
+        </button>
+      </div>
+    </form>
   )
 }
 
-/** Campo con label, para no repetir markup. */
-const Field: React.FC<{ label: React.ReactNode; children: React.ReactNode }> = ({
-  label,
-  children,
-}) => (
-  <div>
-    <label className="mb-1.5 block text-sm font-semibold text-gray-700">{label}</label>
+const Field = ({ label, children }: { label: string; children: ReactNode }) => (
+  <label>
+    <span className="diary-label">{label}</span>
     {children}
-  </div>
+  </label>
 )

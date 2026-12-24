@@ -196,3 +196,8 @@
     transition-duration: 1ms;
   }
 }
+
+/* sobre el tablero del calendario lo que se toca son los días que tienen debajo */
+.avatar-layer[data-zone="calendario"] .avatar-toca {
+  pointer-events: none;
+}

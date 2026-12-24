@@ -1,17 +1,25 @@
-/** Retratos: dibuja un avatar quieto y lo copia a un <canvas> normal. */
+/** Retratos: dibuja un avatar o una figura, quietos, y los copia a un <canvas> normal. */
 
-import { OrthographicCamera, Scene, WebGLRenderer } from "three"
+import { Group, OrthographicCamera, Scene, WebGLRenderer, type Mesh, type Object3D } from "three"
 import type { Portraits, Shot } from "../troupe"
 import { Avatar } from "./avatar"
+import { FIGURES, type FigureName } from "./figures"
 import { MOVES } from "./moves"
 import { REST } from "./pose"
 import type { Sculptor } from "./sculptor"
 import type { Part } from "./shapes"
+import { solid, Toon } from "./toon"
 
+/** lo que se pone frente a la cámara y qué tanto de eso se ve */
+interface Pose {
+  subject: Object3D
+  center: number
+  tall: number
+}
 interface Job {
   canvas: HTMLCanvasElement
-  shot: Shot
   key: string
+  pose(): Pose
 }
 
 /** ojos que solo aparecen en algunas caras */
@@ -20,11 +28,14 @@ const FACE_PARTS: Part[] = [["heart"], ["star"]]
 const ALBUM_SIZE = 140
 /** tiempo de dibujo seguido antes de soltar la pantalla */
 const TURN_MS = 9
+/** las figuras se ven un poco desde arriba, como el tablero donde van */
+const FIGURE_VIEW = { x: 0.34, y: -0.36, center: 0.7, tall: 2.05 }
 
 export class Booth implements Portraits {
   readonly #renderer = new WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true })
   readonly #camera = new OrthographicCamera(-1, 1, 1, -1, -20, 20)
   readonly #scene = new Scene()
+  readonly #figures = new Map<FigureName, Group>()
   readonly #shots = new Map<string, HTMLCanvasElement>()
   readonly #queue = new Set<Job>()
   #model: Avatar | null = null
@@ -43,16 +54,24 @@ export class Booth implements Portraits {
   }
 
   shoot(canvas: HTMLCanvasElement, shot: Shot): () => void {
-    const key = JSON.stringify([shot, canvas.width, canvas.height])
+    return this.#ask(canvas, [shot], [...Avatar.partsFor(shot.look), ...FACE_PARTS], () => this.#sit(shot))
+  }
+
+  figure(canvas: HTMLCanvasElement, name: FigureName): () => void {
+    return this.#ask(canvas, [name], partsOf(name), () => ({ ...FIGURE_VIEW, subject: this.#figure(name) }))
+  }
+
+  #ask(canvas: HTMLCanvasElement, what: unknown[], parts: Part[], pose: Job["pose"]): () => void {
+    const key = JSON.stringify([...what, canvas.width, canvas.height])
     const known = this.#shots.get(key)
     if (known) {
       paint(canvas, known)
       return () => {}
     }
-    const job: Job = { canvas, shot, key }
+    const job: Job = { canvas, key, pose }
     let wanted = true
     this.sculptor
-      .load([...Avatar.partsFor(shot.look), ...FACE_PARTS])
+      .load(parts)
       .then(() => {
         if (!wanted || this.#closed) return
         this.#queue.add(job)
@@ -70,6 +89,7 @@ export class Booth implements Portraits {
     this.#queue.clear()
     this.#shots.clear()
     this.#model?.dispose()
+    for (const { children } of this.#figures.values()) for (const child of children) ((child as Mesh).material as Toon).dispose()
     this.#renderer.dispose()
     this.#renderer.forceContextLoss()
   }
@@ -99,16 +119,32 @@ export class Booth implements Portraits {
     return picture
   }
 
-  #draw({ canvas: { width, height }, shot }: Job): HTMLCanvasElement {
-    const { look, feeling, frame: [center, tall] = [1.42, 1.62], yaw = -0.22 } = shot
-    if (!this.#model) {
-      this.#model = new Avatar(look, this.sculptor)
-      this.#scene.add(this.#model.root)
-    } else if (JSON.stringify(this.#model.look) !== JSON.stringify(look)) this.#model.wear(look)
+  /** El avatar, con la ropa y la cara que pide la foto. */
+  #sit({ look, feeling, frame: [center, tall] = [1.42, 1.62], yaw = -0.22 }: Shot): Pose {
+    if (!this.#model) this.#model = new Avatar(look, this.sculptor)
+    else if (JSON.stringify(this.#model.look) !== JSON.stringify(look)) this.#model.wear(look)
     Object.assign(this.#model.pose, REST)
     this.#model.show(feeling ? MOVES[feeling].face : "sereno")
     this.#model.apply()
     this.#model.root.rotation.set(0.1, yaw, 0)
+    return { subject: this.#model.root, center, tall }
+  }
+
+  #figure(name: FigureName): Group {
+    let figure = this.#figures.get(name)
+    if (!figure) {
+      figure = new Group()
+      FIGURES[name].forEach(({ color, line }, i) => figure!.add(solid(this.sculptor.mold(["figure", name, i]), new Toon({ color }), line)))
+      figure.rotation.set(FIGURE_VIEW.x, FIGURE_VIEW.y, 0)
+      this.#figures.set(name, figure)
+    }
+    return figure
+  }
+
+  #draw({ canvas: { width, height }, pose }: Job): HTMLCanvasElement {
+    const { subject, center, tall } = pose()
+    this.#scene.clear()
+    this.#scene.add(subject)
 
     const half = tall / 2
     const wide = (half * width) / height
@@ -123,6 +159,8 @@ export class Booth implements Portraits {
     return picture
   }
 }
+
+const partsOf = (name: FigureName): Part[] => FIGURES[name].map((_, i) => ["figure", name, i])
 
 function paint(canvas: HTMLCanvasElement, picture: HTMLCanvasElement) {
   const ctx = canvas.getContext("2d")!

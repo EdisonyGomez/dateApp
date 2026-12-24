@@ -1,33 +1,12 @@
 /**
  * ───────────────────────────────────────────────
- *  weather — config de climas + mapeo WMO (Open-Meteo)
+ *  weather — climas + mapeo WMO (Open-Meteo)
  * ───────────────────────────────────────────────
- *  Fuente de verdad del set de climas del header reactivo.
- *  El código WMO de Open-Meteo se mapea a una de estas claves; cada clave
- *  define el fondo (gradiente), el color de texto legible y el chip.
+ *  El código WMO de Open-Meteo se mapea a una de estas claves; el dibujo de
+ *  cada una está en WeatherCharm.tsx.
  */
 
 export type WeatherKey = "clear" | "hot" | "rain" | "storm" | "clouds" | "snow" | "night" | "fog"
-
-export interface WeatherStyle {
-  /** fondo del header (CSS gradient) */
-  bg: string
-  /** color de texto legible sobre ese fondo */
-  fg: string
-  /** emoji para el chip */
-  icon: string
-}
-
-export const WEATHER: Record<WeatherKey, WeatherStyle> = {
-  clear:  { bg: "linear-gradient(150deg,#fef9c3,#fed7aa,#fecaca)", fg: "#7c2d12", icon: "☀️" },
-  hot:    { bg: "linear-gradient(150deg,#fca5a5,#fb923c,#ef4444)", fg: "#ffffff", icon: "🥵" },
-  rain:   { bg: "linear-gradient(150deg,#93c5fd,#60a5fa,#64748b)", fg: "#0f2740", icon: "🌧️" },
-  storm:  { bg: "linear-gradient(150deg,#475569,#334155,#1e293b)", fg: "#e2e8f0", icon: "⛈️" },
-  clouds: { bg: "linear-gradient(150deg,#e0e7ff,#cbd5e1,#eef2ff)", fg: "#334155", icon: "☁️" },
-  snow:   { bg: "linear-gradient(150deg,#e0f2fe,#dbeafe,#f8fafc)", fg: "#1e3a5f", icon: "❄️" },
-  night:  { bg: "linear-gradient(150deg,#3730a3,#1e1b4b,#0f172a)", fg: "#e9d5ff", icon: "🌙" },
-  fog:    { bg: "linear-gradient(150deg,#cbd5e1,#e2e8f0,#cbd5e1)", fg: "#334155", icon: "🌫️" },
-}
 
 /** Umbral de "sol terrible" (°C). */
 const HOT_THRESHOLD = 32

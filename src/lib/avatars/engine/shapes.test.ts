@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { heightOf, OPTIONS, STARTER_LOOKS, type Look } from "../look"
+import { FIGURES, type FigureName } from "./figures"
 import { MOVES } from "./moves"
 import { sculpt } from "./sdf"
 import { partKey, recipeOf, type Part } from "./shapes"
@@ -9,8 +10,11 @@ import { ALWAYS_NEEDED, BONES, headPieces, partsFor } from "./wardrobe"
 const everyLook = Object.entries(OPTIONS).flatMap(([field, options]) =>
   options.flatMap((id) => STARTER_LOOKS.map((look) => ({ ...look, hat: "nada", [field]: id }) as Look)),
 )
+const figures = Object.entries(FIGURES).flatMap(([name, pieces]) =>
+  pieces.map((_, i): Part => ["figure", name as FigureName, i]),
+)
 const parts = new Map<string, Part>()
-for (const part of [...ALWAYS_NEEDED, ...everyLook.flatMap(partsFor)]) parts.set(partKey(part), part)
+for (const part of [...ALWAYS_NEEDED, ...figures, ...everyLook.flatMap(partsFor)]) parts.set(partKey(part), part)
 
 describe("piezas del avatar", () => {
   it("cubren todo el catálogo", () => {

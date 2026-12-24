@@ -81,6 +81,21 @@ export const capsule = (
 
 export const torus = (x: number, y: number, z: number, ring: number, r: number) => Math.hypot(Math.hypot(x, z) - ring, y) - r
 
+/** repite algo `n` veces alrededor de un círculo */
+export const sector = (angle: number, n: number, offset = 0) => {
+  const step = (Math.PI * 2) / n
+  return ((((angle + offset + step / 2) % step) + step) % step) - step / 2
+}
+
+/** corazón plano de lado ~1 */
+export const heart2 = (x: number, y: number) => {
+  x = Math.abs(x)
+  y += 0.55
+  if (x + y > 1) return Math.hypot(x - 0.25, y - 0.75) - 0.3535
+  const k = Math.max(x + y, 0) / 2
+  return Math.sqrt(Math.min(x * x + (y - 1) ** 2, (x - k) ** 2 + (y - k) ** 2)) * Math.sign(x - y)
+}
+
 /* ───────── malla ───────── */
 
 const CORNERS: Point[] = [

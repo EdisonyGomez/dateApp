@@ -72,7 +72,7 @@ export const QuestionFormModal: React.FC<QuestionFormModalProps> = ({ isOpen, on
       }}
     >
 
-      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto bg-gradient-to-br from-pink-50 to-purple-50 rounded-xl shadow-2xl shadow-pink-200/50 border border-pink-100 animate-fade-in">
+      <DialogContent className="max-w-md max-h-[90dvh] overflow-y-auto bg-gradient-to-br from-pink-50 to-purple-50 rounded-xl shadow-2xl shadow-pink-200/50 border border-pink-100 animate-fade-in">
         <DialogHeader className="text-center space-y-3 pb-4 border-b border-pink-100">
           <div className="flex flex-col items-center justify-center">
             <div className="relative mb-2">

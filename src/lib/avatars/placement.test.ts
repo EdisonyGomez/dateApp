@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { deskPlacement, homePlacement, letterPlacement, panelPlacement, studioPlacement, type Box, type View } from "./placement"
+import { calendarPlacement, deskPlacement, homePlacement, letterPlacement, panelPlacement, studioPlacement, type Box, type View } from "./placement"
 
 const phone: View = { width: 390, height: 844, scrollY: 0 }
 const desktop: View = { width: 1440, height: 900, scrollY: 0 }
@@ -132,5 +132,62 @@ describe("en el escritorio y el taller", () => {
   ])("quien lleva orejas largas cabe entero en la tarima: %s", (_name, platform, view) => {
     const { spots, scale } = studioPlacement(platform, 2.6, view)
     expect(spots.me!.y - scale * 2.6).toBeGreaterThanOrEqual(platform.top)
+  })
+})
+
+describe("en el calendario", () => {
+  const edge = box(200, 180, 900, 4)
+  const today = box(620, 420, 110, 60)
+
+  it("se paran juntos sobre el bloque de hoy", () => {
+    const { spots } = calendarPlacement({ today, edge }, desktop)
+    for (const spot of [spots.me!, spots.partner!]) {
+      expect(spot.x).toBeGreaterThan(today.left)
+      expect(spot.x).toBeLessThan(today.left + today.width)
+      expect(spot.y).toBeGreaterThan(today.top)
+      expect(spot.y).toBeLessThan(today.top + today.height)
+      expect(spot.seated).toBeFalsy()
+    }
+    expect(spots.me!.x).toBeLessThan(spots.partner!.x)
+  })
+
+  it("no son más anchos que el día, ni tan chicos que no se reconozcan", () => {
+    const wide = calendarPlacement({ today, edge }, desktop)
+    expect(wide.spots.partner!.x - wide.spots.me!.x + wide.scale * 1.2).toBeLessThanOrEqual(today.width * 1.1)
+    const small = calendarPlacement({ today: box(200, 300, 40, 38), edge: box(10, 200, 300, 4) }, phone)
+    expect(small.scale * 1.9).toBeGreaterThan(36)
+  })
+
+  it("se mueven con la página", () => {
+    const { spots } = calendarPlacement({ today, edge }, { ...desktop, scrollY: 300 })
+    expect(spots.me!.y).toBeGreaterThan(today.top + 300)
+  })
+
+  it("en otro mes se paran en las casillas vacías, y no comparten lugar con hoy", () => {
+    const hollow = box(500, 600, 220, 90)
+    const { spots, scale } = calendarPlacement({ today: null, hollow, edge }, desktop)
+    for (const spot of [spots.me!, spots.partner!]) {
+      expect(spot.seated).toBeFalsy()
+      expect(spot.x).toBeGreaterThan(500)
+      expect(spot.x).toBeLessThan(720)
+      expect(spot.y).toBeLessThan(690)
+    }
+    // no tapan los números de la semana de atrás
+    expect(spots.me!.y - scale * 1.95).toBeGreaterThan(hollow.top - 8)
+    expect(spots.me!.key).not.toBe(calendarPlacement({ today, hollow, edge }, desktop).spots.me!.key)
+  })
+
+  it("en otro mes sin casillas vacías se sientan en el borde del tablero", () => {
+    const here = calendarPlacement({ today, edge }, desktop)
+    const { spots, scale } = calendarPlacement({ today: null, edge }, desktop)
+    expect(spots.me).toMatchObject({ seated: true, y: edge.top })
+    expect(spots.me!.key).not.toBe(here.spots.me!.key)
+    expect(spots.partner!.x + scale).toBeLessThan(edge.left + edge.width)
+  })
+
+  it("sin pareja vinculada queda uno solo, en el centro del día", () => {
+    const { spots } = calendarPlacement({ today, edge, alone: true }, desktop)
+    expect(spots.me!.x).toBe(675)
+    expect(spots.partner).toBeNull()
   })
 })

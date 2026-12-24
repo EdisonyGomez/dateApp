@@ -1,7 +1,7 @@
 import { useCallback, useState, type CSSProperties } from "react"
 import { flatCoverCanvas } from "@/lib/album/art/pageArt"
 import { COVERS } from "@/lib/album/art/palette"
-import { withShadow, type Ctx, type Picture } from "@/lib/album/art/shapes"
+import { roundRect, withShadow, type Ctx, type Picture } from "@/lib/album/art/shapes"
 import { COVER_COLORS, TITLE_MAX, type Album, type CoverColor } from "@/lib/album/types"
 import { useTexts } from "@/hooks/useLanguage"
 import { albumWords } from "@/lib/album/texts"
@@ -34,10 +34,7 @@ export function CoverDialog({ album, picture, onSave, onClosed }: Props) {
       const cover = flatCoverCanvas({ style: COVERS[color], title: shown, image: picture })
       g.save()
       withShadow(g, () => {
-        g.beginPath()
-        g.roundRect(EDGE, EDGE, WIDTH, HEIGHT, 44)
-        g.fillStyle = COVERS[color].base
-        g.fill()
+        roundRect(g, EDGE, EDGE, WIDTH, HEIGHT, 44, COVERS[color].base)
       })
       g.clip()
       g.drawImage(cover, EDGE, EDGE, WIDTH, HEIGHT)

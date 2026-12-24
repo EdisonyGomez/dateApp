@@ -5,6 +5,7 @@
  */
 
 import type { FaceName, Feeling, MoveName } from "./engine/moves"
+import type { FigureName } from "./engine/figures"
 import type { Look, LookField } from "./look"
 
 /** quien usa la app y su pareja */
@@ -16,7 +17,7 @@ export type Names = Record<Role, string>
 /* ───────── dónde ───────── */
 
 /** Lugares en los que pueden estar. */
-export type Zone = "casa" | "cartas" | "buscador" | "escritorio" | "taller"
+export type Zone = "casa" | "cartas" | "buscador" | "escritorio" | "taller" | "calendario"
 
 /** "page": se mueve con el documento; "screen": fijo en la ventana. */
 export type Space = "page" | "screen"
@@ -120,8 +121,11 @@ export interface Shot {
   yaw?: number
 }
 
-/** Dibuja un avatar quieto en un lienzo normal. Devuelve cómo cancelar el pedido. */
+/** Dibujan algo quieto en un lienzo normal. Devuelven cómo cancelar el pedido. */
 export interface Portraits {
+  /** un avatar */
   shoot(canvas: HTMLCanvasElement, shot: Shot): () => void
+  /** una figura de adorno (figures.ts), parada en el borde de abajo del lienzo */
+  figure(canvas: HTMLCanvasElement, name: FigureName): () => void
   dispose(): void
 }

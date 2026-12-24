@@ -34,6 +34,11 @@ export default tseslint.config(
         { allowConstantExport: true },
       ],
       "@typescript-eslint/no-unused-vars": "off",
+      // la app llega hasta iOS 15.4 y el compilador no traduce las funciones del navegador
+      "no-restricted-properties": [
+        "error",
+        { property: "roundRect", message: "No existe antes de iOS 16: usa roundRect de lib/album/art/shapes o arcTo." },
+      ],
     },
   },
   {

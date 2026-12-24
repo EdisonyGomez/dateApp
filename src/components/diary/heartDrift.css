@@ -22,11 +22,12 @@
     --travel: 520px;
   }
   &[data-wash] {
+    /* hacia blanco transparente: antes de iOS 15.4 el negro transparente ensucia el degradado de gris */
     background:
-      radial-gradient(42rem 34rem at -4% 6%, var(--wash-1), #0000 70%),
-      radial-gradient(38rem 32rem at 104% 22%, var(--wash-2), #0000 70%),
-      radial-gradient(40rem 34rem at 0% 104%, var(--wash-3), #0000 70%),
-      radial-gradient(38rem 30rem at 102% 100%, var(--wash-4), #0000 70%),
+      radial-gradient(42rem 34rem at -4% 6%, var(--wash-1), #fff0 70%),
+      radial-gradient(38rem 32rem at 104% 22%, var(--wash-2), #fff0 70%),
+      radial-gradient(40rem 34rem at 0% 104%, var(--wash-3), #fff0 70%),
+      radial-gradient(38rem 30rem at 102% 100%, var(--wash-4), #fff0 70%),
       linear-gradient(135deg, var(--wash-from), var(--paper) 48%, var(--wash-to));
   }
 }
