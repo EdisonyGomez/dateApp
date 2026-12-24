@@ -34,9 +34,10 @@ const AlbumTab = lazy(() => import("@/components/album/AlbumTab"))
 
 const TABS = [
   { value: "diary", label: "Diary", Icon: BookOpen },
+  { value: "album", label: "Juntitos", Icon: BookImage },
   { value: "calendar", label: "Calendar", Icon: CalendarDays },
   { value: "games", label: "Games", Icon: Heart },
-  { value: "album", label: "Juntitos", Icon: BookImage },
+
 ]
 
 /** Los avisos abren la app en su pestaña: /?tab=album */
