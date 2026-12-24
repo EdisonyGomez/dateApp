@@ -62,6 +62,8 @@ export class Director implements Troupe, Company {
   readonly #events = new AbortController()
 
   #casting: Promise<void> = Promise.resolve()
+  /** cuenta los cambios de aspecto: el que tardó en esculpirse no pisa a uno más nuevo */
+  #fitting = 0
   #zone: Zone | null = null
   #placement: Placement | null = null
   #home: Home | null = null
@@ -110,9 +112,10 @@ export class Director implements Troupe, Company {
   }
 
   async #recast(looks: Record<Role, Look | null>, names: Names) {
+    const fitting = ++this.#fitting
     const wanted = ROLES.flatMap((role) => looks[role] ?? [])
     await this.sculptor.load(wanted.flatMap(Avatar.partsFor))
-    if (this.#closed) return
+    if (this.#closed || fitting !== this.#fitting) return
     for (const role of ROLES) {
       const look = looks[role]
       const member = this.#cast.get(role)
@@ -149,8 +152,9 @@ export class Director implements Troupe, Company {
 
   async tryOn(look: Look, field: LookField | "todo") {
     await this.#casting
+    const fitting = ++this.#fitting
     await this.sculptor.load(Avatar.partsFor(look))
-    if (this.#closed || !this.#cast.has("me")) return
+    if (this.#closed || fitting !== this.#fitting || !this.#cast.has("me")) return
     const { me, partner } = this
     me.puppet.wear(look)
     void me.do(pick(SHOW_OFF[field] ?? ["saludar"]))

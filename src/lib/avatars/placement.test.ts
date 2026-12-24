@@ -24,6 +24,12 @@ describe("en casa", () => {
     expect(spots.partner!.x + scale * 0.6).toBeLessThan(320)
   })
 
+  it("con el teléfono acostado caben enteros bajo el saludo", () => {
+    const low = box(0, 72, 844, 280)
+    const { scale } = homePlacement({ ...props, scene: low }, { width: 844, height: 390, scrollY: 0 })
+    expect(scale * 2.05 + 26).toBeLessThan(low.height - 50)
+  })
+
   it("en pantallas grandes no se agrandan sin límite ni pasean hasta los bordes", () => {
     const wide = homePlacement({ ...props, scene: box(0, 72, 2560, 520) }, { width: 2560, height: 1300, scrollY: 0 })
     expect(wide.scale).toBeLessThanOrEqual(116)
@@ -88,16 +94,43 @@ describe("en el escritorio y el taller", () => {
     expect(spots.me!.seated && spots.partner!.seated).toBe(true)
   })
 
+  it("si la hoja se desplazó y hay sitio a los lados, siguen a la vista junto a ella", () => {
+    const { spots, space, scale } = deskPlacement(box(360, -300, 720, 1100), desktop)
+    expect(space).toBe("screen")
+    expect(spots.me!.x + scale * 0.6).toBeLessThan(360)
+    expect(spots.partner!.x - scale * 0.6).toBeGreaterThan(1080)
+    expect(spots.me!.x - scale * 0.6).toBeGreaterThan(0)
+    expect(spots.me!.y).toBeLessThan(desktop.height)
+    // cada quien mira hacia la hoja
+    expect(spots.me!.facing).toBeGreaterThan(0)
+    expect(spots.partner!.facing).toBeLessThan(0)
+  })
+
+  it("sin sitio a los lados se quedan en el borde de la hoja, aunque no se vea", () => {
+    const { spots, space } = deskPlacement(box(14, -300, 362, 1100), { ...phone, scrollY: 550 })
+    expect(space).not.toBe("screen")
+    expect(spots.me!.y).toBeCloseTo(256)
+  })
+
   it("en el teléfono el taller muestra solo el avatar propio, fijo con su tarima", () => {
-    const { spots, space } = studioPlacement(box(0, 62, 390, 290), phone)
+    const { spots, space } = studioPlacement(box(0, 62, 390, 290), 2.1, phone)
     expect(spots.partner).toBeNull()
     expect(space).toBe("screen")
   })
 
   it("con espacio, la pareja mira desde atrás y no se sale de la pantalla", () => {
-    const { spots, scale } = studioPlacement(box(120, 92, 600, 680), desktop)
+    const { spots, scale } = studioPlacement(box(120, 92, 600, 680), 2.1, desktop)
     expect(spots.partner!.depth).toBeLessThan(0)
     expect(spots.partner!.size).toBeLessThan(1)
     expect(spots.partner!.x - scale * spots.partner!.size! * 0.4).toBeGreaterThan(0)
+  })
+
+  it.each([
+    ["teléfono", box(0, 62, 390, 290), phone],
+    ["teléfono acostado", box(32, 92, 400, 278), { width: 844, height: 390, scrollY: 0 }],
+    ["escritorio", box(120, 92, 600, 680), desktop],
+  ])("quien lleva orejas largas cabe entero en la tarima: %s", (_name, platform, view) => {
+    const { spots, scale } = studioPlacement(platform, 2.6, view)
+    expect(spots.me!.y - scale * 2.6).toBeGreaterThanOrEqual(platform.top)
   })
 })

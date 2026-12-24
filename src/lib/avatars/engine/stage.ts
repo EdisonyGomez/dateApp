@@ -81,7 +81,8 @@ export class Stage {
   ) {
     this.canvas.className = "avatares-lienzo"
     this.canvas.setAttribute("aria-hidden", "true")
-    this.#pixelRatio = options.economy ? 1 : Math.min(devicePixelRatio, 2)
+    // en monitores normales se dibuja más grande y se reduce: a tamaño real la línea de tinta se ve dentada
+    this.#pixelRatio = options.economy ? 1 : Math.min(Math.max(devicePixelRatio, 1.5), 2)
     this.#renderer = new WebGLRenderer({ canvas: this.canvas, alpha: true, antialias: true, powerPreference: "low-power" })
     this.#renderer.setClearColor(0, 0)
 

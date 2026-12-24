@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest"
-import { OPTIONS, STARTER_LOOKS, type Look } from "../look"
+import { heightOf, OPTIONS, STARTER_LOOKS, type Look } from "../look"
 import { MOVES } from "./moves"
 import { sculpt } from "./sdf"
 import { partKey, recipeOf, type Part } from "./shapes"
-import { ALWAYS_NEEDED, partsFor } from "./wardrobe"
+import { ALWAYS_NEEDED, BONES, headPieces, partsFor } from "./wardrobe"
 
 /** un avatar por cada opción del catálogo */
 const everyLook = Object.entries(OPTIONS).flatMap(([field, options]) =>
@@ -38,5 +38,33 @@ describe("piezas del avatar", () => {
     // una pieza cortada por su caja deja aristas de un solo triángulo
     const open = [...edges.values()].filter((sides) => sides === 1).length
     expect(open).toBe(0)
+  })
+})
+
+describe("altura del avatar", () => {
+  const tops = new Map<string, number>()
+  const topOf = (part: Part) => {
+    const key = partKey(part)
+    if (!tops.has(key)) {
+      const { solid, min, max, cell } = recipeOf(part)
+      tops.set(
+        key,
+        sculpt(solid, min, max, cell).position.reduce((top, value, i) => (i % 3 === 1 ? Math.max(top, value) : top), -9),
+      )
+    }
+    return tops.get(key)!
+  }
+
+  it("alcanza para lo que lleve en la cabeza, orejas largas incluidas", () => {
+    for (const look of everyLook) {
+      const top = Math.max(...headPieces(look).map(({ part, position, scale = 1 }) => (position?.[1] ?? 0) + topOf(part) * scale))
+      expect(BONES.head + top, JSON.stringify(look)).toBeLessThanOrEqual(heightOf(look))
+    }
+  })
+
+  it("solo cambia con las orejas largas", () => {
+    const heights = new Set(everyLook.filter(({ outfit }) => outfit !== "conejo").map(heightOf))
+    expect(heights.size).toBe(1)
+    expect([...heights][0]).toBeLessThan(heightOf({ ...STARTER_LOOKS[0], outfit: "conejo" }))
   })
 })

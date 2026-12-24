@@ -220,7 +220,7 @@ export const BookReaderModal: React.FC<BookReaderModalProps> = ({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
                 className={cn(
-                    "max-w-6xl w-[95vw] h-[90vh] min-h-[540px] p-0 overflow-hidden rounded-3xl border-0",
+                    "max-w-6xl grid-cols-[minmax(0,1fr)] w-[95vw] h-[90vh] min-h-[540px] p-0 overflow-hidden rounded-3xl border-0",
                     "bg-gradient-to-br from-white via-neutral-50 to-neutral-100",
                     "outline-none"
                 )}
