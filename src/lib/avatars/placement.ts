@@ -35,7 +35,8 @@ export interface HomeProps {
 }
 
 export function homePlacement({ scene, bench, mailbox, night, alone = false }: HomeProps, view: View): Home {
-  const scale = clamp(view.width / 4.7, 72, 116)
+  // en una escena bajita (el teléfono acostado) también tiene que caber el saludo
+  const scale = Math.min(clamp(view.width / 4.7, 72, 116), scene.height / 3.4)
   const middle = view.width / 2
   const ground = bottom(scene) + view.scrollY - 26
   return {
@@ -97,29 +98,45 @@ export function panelPlacement(panel: Box, view: View): Placement {
 
 /* ───────── sobre la hoja de escribir ───────── */
 
+/** lo mínimo para pararse al lado de la hoja sin taparla */
+const MARGIN = 150
+
 export function deskPlacement(sheet: Box, view: View): Placement {
+  const margin = sheet.left
+  if (sheet.top < 90 && margin >= MARGIN) {
+    const y = view.height - 28
+    return {
+      scale: Math.min(margin / 1.7, 120),
+      space: "screen",
+      spots: {
+        me: { key: "lado", x: margin / 2, y, facing: 0.45, act: "escribir", from: 300 },
+        partner: { key: "lado", x: view.width - margin / 2, y, facing: -0.45, act: "asomarse", from: 380 },
+      },
+    }
+  }
   const scale = 78
   const middle = sheet.left + sheet.width / 2
   const y = sheet.top + view.scrollY + 6
   return {
     scale,
     spots: {
-      me: { x: middle - scale * 0.85, y, seated: true, act: "escribir", from: 260 },
-      partner: { x: middle + scale * 0.95, y, seated: true, facing: -0.45, act: "asomarse", from: 380 },
+      me: { key: "borde", x: middle - scale * 0.85, y, seated: true, act: "escribir", from: 260 },
+      partner: { key: "borde", x: middle + scale * 0.95, y, seated: true, facing: -0.45, act: "asomarse", from: 380 },
     },
   }
 }
 
 /* ───────── en la tarima del taller ───────── */
 
-export function studioPlacement(platform: Box, view: View): Placement {
+/** `reach`: cuánto mide el avatar con lo que lleva puesto (heightOf) */
+export function studioPlacement(platform: Box, reach: number, view: View): Placement {
   const x = platform.left + platform.width / 2
   // en el teléfono la tarima se queda pegada arriba y el avatar con ella
   if (!isWide(view)) {
-    const scale = (platform.height - 74) / 2.02
+    const scale = (platform.height - 60) / reach
     return { scale, space: "screen", spots: { me: { x, y: bottom(platform) - 54, from: 300 }, partner: null } }
   }
-  const scale = Math.min(platform.height / 2.75, 230)
+  const scale = Math.min((platform.height - 110) / reach, platform.height / 2.75, 230)
   const size = 0.42
   const y = bottom(platform) - 100
   return {

@@ -4,7 +4,7 @@
  * aparte y, mientras llega o si el equipo no puede con el 3D, actúa `silentTroupe`.
  */
 
-import type { FaceName, MoveName } from "./engine/moves"
+import type { FaceName, Feeling, MoveName } from "./engine/moves"
 import type { Look, LookField } from "./look"
 
 /** quien usa la app y su pareja */
@@ -113,7 +113,8 @@ export const silentTroupe: Troupe = {
 
 export interface Shot {
   look: Look
-  face?: FaceName
+  /** la cara con la que actúa ese ánimo; sin él, sereno */
+  feeling?: Feeling
   /** [altura del centro, alto visible] en unidades del muñeco */
   frame?: [center: number, height: number]
   yaw?: number

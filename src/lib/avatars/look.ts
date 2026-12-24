@@ -228,3 +228,9 @@ export function hiddenFields({ outfit }: Look): Set<LookField> {
   if (isPajama(outfit)) hidden.add("shoes").add("hat")
   return hidden
 }
+
+/**
+ * Del piso a lo más alto que lleve puesto, en unidades del avatar.
+ * Solo las orejas de conejo piden más: así el avatar no cambia de tamaño con cada peinado.
+ */
+export const heightOf = ({ outfit }: Look): number => (outfit === "conejo" ? 2.76 : 2.42)

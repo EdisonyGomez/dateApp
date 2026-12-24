@@ -3,6 +3,7 @@
 import { OrthographicCamera, Scene, WebGLRenderer } from "three"
 import type { Portraits, Shot } from "../troupe"
 import { Avatar } from "./avatar"
+import { MOVES } from "./moves"
 import { REST } from "./pose"
 import type { Sculptor } from "./sculptor"
 import type { Part } from "./shapes"
@@ -99,13 +100,13 @@ export class Booth implements Portraits {
   }
 
   #draw({ canvas: { width, height }, shot }: Job): HTMLCanvasElement {
-    const { look, face = "sereno", frame: [center, tall] = [1.42, 1.62], yaw = -0.22 } = shot
+    const { look, feeling, frame: [center, tall] = [1.42, 1.62], yaw = -0.22 } = shot
     if (!this.#model) {
       this.#model = new Avatar(look, this.sculptor)
       this.#scene.add(this.#model.root)
     } else if (JSON.stringify(this.#model.look) !== JSON.stringify(look)) this.#model.wear(look)
     Object.assign(this.#model.pose, REST)
-    this.#model.show(face)
+    this.#model.show(feeling ? MOVES[feeling].face : "sereno")
     this.#model.apply()
     this.#model.root.rotation.set(0.1, yaw, 0)
 
