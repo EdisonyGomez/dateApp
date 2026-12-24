@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
 import {
   PARTNER_NOT_LINKED,
-  giftText,
   heartedLetters,
   receivedText,
   sendGesture,
@@ -120,6 +119,5 @@ describe("frases", () => {
     expect(sentText("choque", "Beto")).toBe("Beto recibe tu choque de manos")
     expect(receivedText("beso", 1, "Beto")).toBe("Beto te mandó un beso")
     expect(receivedText("abrazo", 3, "Beto")).toBe("Beto te mandó 3 abrazos")
-    expect(giftText("baile", "Beto")).toBe("Bailar con Beto")
   })
 })

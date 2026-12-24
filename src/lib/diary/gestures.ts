@@ -94,16 +94,6 @@ const NOUNS: Record<GestureKind, [one: string, many: string]> = {
   corazon: ["corazón", "corazones"],
 }
 
-const INVITATIONS: Record<SceneKind, (name: string) => string> = {
-  abrazo: (name) => `Abrazar a ${name}`,
-  beso: (name) => `Dar un beso a ${name}`,
-  baile: (name) => `Bailar con ${name}`,
-  choque: (name) => `Chocar manos con ${name}`,
-}
-
-/** lo que hace el botón */
-export const giftText = (kind: SceneKind, name: string): string => INVITATIONS[kind](name)
-
 export const sentText = (kind: GestureKind, name: string): string => `${name} recibe tu ${NOUNS[kind][0]}`
 
 export const receivedText = (kind: GestureKind, times: number, name: string): string =>

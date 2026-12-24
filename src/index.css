@@ -105,6 +105,11 @@
   animation: fade-in 0.6s ease-out forwards;
 }
 
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #f472b6 #ffe4e6;
+}
+
 @layer base {
   * {
     @apply border-border;

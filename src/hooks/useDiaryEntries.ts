@@ -11,6 +11,7 @@ import { SupabaseService } from "@/lib/SupabaseService"
  */
 export type DiaryEntryWithProfile = DiaryEntry & {
   profiles?: { id: string; name: string; avatar_url?: string | null } | null
+  created_at?: string
 }
 
 /**
@@ -21,7 +22,7 @@ export type DiaryEntryWithProfile = DiaryEntry & {
  * - refreshEntries() fuerza refetch inmediato (sin recargar la página)
  */
 export const useDiaryEntries = () => {
-  const { user, partner } = useAuth()
+  const { user, partner, coupleLoading } = useAuth()
   const qc = useQueryClient()
 
   /**
@@ -34,11 +35,12 @@ export const useDiaryEntries = () => {
   )
 
   // ========= QUERY =========
-  const { data, isLoading, isFetching } = useQuery<DiaryEntryWithProfile[]>({
+  const { data, isPending, isFetching, isError, refetch } = useQuery<DiaryEntryWithProfile[]>({
     queryKey,
-    enabled: !!user?.id, // no dispares hasta tener usuario
+    // sin saber quién es la pareja, se pediría dos veces
+    enabled: !!user?.id && !coupleLoading,
     staleTime: 5 * 60 * 1000,
-    refetchOnWindowFocus: false,
+    refetchOnWindowFocus: true,
     refetchOnReconnect: false,
 
     // La service ya debe hacer el join y ordenar por fecha desc
@@ -161,16 +163,18 @@ export const useDiaryEntries = () => {
 
   /**
    * Refresca manualmente las entradas desde Supabase SIN recargar la página.
-   * - refetchQueries fuerza el fetch inmediato aunque haya staleTime.
+   * - refetch fuerza el fetch inmediato aunque haya staleTime.
    */
   const refreshEntries = async () => {
-    if (!user?.id) return
-    await qc.refetchQueries({ queryKey, type: "active" })
+    const { error } = await refetch()
+    if (error) throw error
   }
 
   return {
     entries,
-    loading: isLoading,
+    loading: isPending && !isError,
+    /** no se pudieron traer, y tampoco hay unas de antes */
+    failed: isError && !data,
     refreshing: isFetching, // ✅ útil para deshabilitar botón/spinner
     addEntry: addMutation.mutateAsync,
     updateEntry: (id: string, updates: Partial<DiaryEntry>) =>

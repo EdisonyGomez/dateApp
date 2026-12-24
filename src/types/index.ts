@@ -15,7 +15,8 @@ export interface DiaryEntry {
   date: string
   title: string
   content: string
-  mood: 'happy' | 'sad' | 'excited' | 'calm' | 'stressed' | 'grateful' | 'neutral'
+  /** id del ánimo; ver src/lib/diary/moods.ts */
+  mood: string
   isPrivate: boolean
   photos: string[]
   createdAt: string
@@ -33,6 +34,8 @@ export interface Partner {
   id: string
   name: string
   avatar_url?: string | null
+  /** cómo se ve su avatar 3D; se lee con parseLook */
+  avatar_look?: unknown
 }
 
 
@@ -45,7 +48,8 @@ export interface AuthContextType {
   signIn: (email: string, password: string) => Promise<void>
   signOut: () => Promise<void>
   profile?: Profile | null 
-
+  /** todavía no se sabe quién es la pareja ni cómo se ven los dos */
+  coupleLoading: boolean
 }
 
 export interface Profile {
@@ -77,6 +81,8 @@ export interface Profile {
   learning_language?: "en" | "es" | null
   /** tema visual del perfil ('china' | 'colombia' | 'default') */
   profile_theme?: string | null
+  /** cómo se ve su avatar 3D; se lee con parseLook */
+  avatar_look?: unknown
 }
 
 
